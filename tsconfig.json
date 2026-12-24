@@ -24,6 +24,7 @@
     ".workbuddy",
     "dist",
     "server",
+    "deploy",
     "main.js",
     "lib/**/*.js"
   ]

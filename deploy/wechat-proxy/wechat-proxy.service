@@ -1,0 +1,27 @@
+[Unit]
+Description=WeChat Official Account API self-hosted proxy (for Obsidian Wechat Converter plugin)
+Documentation=https://github.com/tianshihao2003/obsidian-wechat-converter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 路径约定：代码放在 /opt/wechat-proxy/proxy-server.js，环境变量放在 /etc/wechat-proxy.env
+# 如放在其他目录，请同步修改 WorkingDirectory / ExecStart / EnvironmentFile。
+User=wechat-proxy
+Group=wechat-proxy
+WorkingDirectory=/opt/wechat-proxy
+EnvironmentFile=/etc/wechat-proxy.env
+ExecStart=/usr/bin/node /opt/wechat-proxy/proxy-server.js
+Restart=always
+RestartSec=3
+# 日志脱敏与最小权限
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/wechat-proxy
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

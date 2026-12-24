@@ -543,6 +543,8 @@ export default [
       "services/generated-embedded-deps.js",
       "dist/",
       "server/",
+      // deploy/ 是独立部署的 Node.js 中转代理与运维模板，不属于插件运行时/移动端源码，不参与 Obsidian 插件 ESLint 规则。
+      "deploy/",
       // Tool-generated working dirs and agent skills: not project source,
       // skip linting so their generated code does not pollute CI output.
       ".agents/",
