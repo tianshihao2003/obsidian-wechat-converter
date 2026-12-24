@@ -83,7 +83,7 @@ export function renderAboutSettingsTab(tabInstance, containerEl) {
   });
 
   headerEl.createEl('div', {
-    text: '让技术写作回归优雅与纯粹 · 连接 Obsidian 与全网发布 (Wechat Converter)',
+    text: '让技术写作回归优雅与纯粹 · Dumpling WeChat Converter（基于 Wechat Converter 的个人 fork）',
     cls: 'apple-settings-about-tagline',
   });
 

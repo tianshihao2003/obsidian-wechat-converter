@@ -1,10 +1,10 @@
 {
-	"id": "wechat-converter",
-	"name": "Wechat Converter",
+	"id": "dumpling-wechat-converter",
+	"name": "Dumpling WeChat Converter",
 	"version": "2.13.2",
 	"minAppVersion": "1.4.0",
-	"description": "Convert Markdown into polished WeChat articles, Feishu cloud docs, and drafts for Xiaohongshu, Zhihu, Toutiao, Douyin, Bilibili, Weibo, and CSDN.",
-	"author": "DavidLam | 公众号：林小卫很行",
-	"authorUrl": "https://github.com/DavidLam-oss",
+	"description": "Personal fork of Wechat Converter: convert Markdown into polished WeChat articles and image posts, sync WeChat drafts, and export multi-page cards, Feishu cloud docs, and drafts for other platforms.",
+	"author": "tianshihao2003",
+	"authorUrl": "https://github.com/tianshihao2003",
 	"isDesktopOnly": false
 }

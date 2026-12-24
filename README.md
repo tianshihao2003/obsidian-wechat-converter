@@ -1,6 +1,8 @@
-简体中文 | [English README](https://github.com/DavidLam-oss/obsidian-wechat-converter/blob/main/README.en.md)
+简体中文 | [English README](./README.en.md)
 
-# 📝 微信公众号排版转换器 (Wechat Converter)
+# 📝 Dumpling WeChat Converter（微信公众号排版转换器）
+
+> **个人 fork 声明**：本项目是 [DavidLam-oss/obsidian-wechat-converter](https://github.com/DavidLam-oss/obsidian-wechat-converter)（Wechat Converter）的修改版 fork，由 [tianshihao2003](https://github.com/tianshihao2003) 维护，基于上游 2.13.2 版本，沿用 MIT License。原项目版权归 林小卫（DavidLam）所有。
 
 **让技术写作回归优雅与纯粹。长文排版 · 知识卡片 · 多平台同步，为创作者打造的全能发布助手。**
 
@@ -10,11 +12,8 @@
 ![Obsidian](https://img.shields.io/badge/Obsidian-1.4.0+-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Chrome Companion](https://img.shields.io/badge/Chrome%20%E5%8D%8F%E5%90%8C%E6%89%A9%E5%B1%95-Obsidian%20%E5%8F%91%E5%B8%83%E5%8A%A9%E6%89%8B%E2%80%A2%E5%B7%B2%E4%B8%8A%E7%BA%BF-7c3aed)
-[![Sponsor](https://img.shields.io/badge/Sponsor-%E8%B5%9E%E5%8A%A9%E6%94%AF%E6%8C%81-ff69b4?logo=github-sponsors)](#support)
 
-> ☕ **开源不易，如果这个插件帮您节省了排版与内容发布的时间，欢迎 [👉 扫码请作者喝杯咖啡](#support) 支持项目持续迭代！**
-
-> 📦 **本仓库不包含构建产物。** 直接使用请从 [Releases](https://github.com/DavidLam-oss/obsidian-wechat-converter/releases) 下载安装；本地开发请克隆后执行 `npm install && npm run build`。
+> 📦 **本仓库不包含构建产物。** 本 fork 尚未发布到 Obsidian 社区插件市场；本地开发请克隆后执行 `npm install && npm run build`，再将 `main.js`、`manifest.json`、`styles.css` 放入 `.obsidian/plugins/dumpling-wechat-converter/`。
 
 ---
 
@@ -270,60 +269,21 @@ cover: assets/cover.png
 
 ## 📦 安装方式
 
-### 方式一：社区插件市场安装（推荐 ⭐）
-1. 打开 Obsidian 的 **设置 (Settings)** → **社区插件 (Community plugins)**。
-2. 关闭 **限制模式 (Safe mode)**，点击 **浏览 (Browse)**。
-3. 搜索 `Wechat converter` 或 `微信公众号排版转换器`，点击安装并启用。
-
-### 方式二：BRAT 安装（尝鲜 Beta 版）
+### 方式一：BRAT 安装（尝鲜版）
 1. 安装并启用社区插件 BRAT。
-2. 添加 GitHub 仓库：`DavidLam-oss/obsidian-wechat-converter`。
+2. 添加 GitHub 仓库：`tianshihao2003/obsidian-wechat-converter`。
 
-### 方式三：GitHub Releases 手动安装
-1. 从 [GitHub Releases](https://github.com/DavidLam-oss/obsidian-wechat-converter/releases) 下载最新的 `obsidian-wechat-converter.zip`。
-2. 解压后放入 Obsidian 仓库的 `.obsidian/plugins/obsidian-wechat-converter/` 目录中。
+### 方式二：本地构建安装
+1. 克隆本仓库并执行 `npm install && npm run build`。
+2. 将生成的 `main.js`、`manifest.json`、`styles.css` 放入 Obsidian 仓库的 `.obsidian/plugins/dumpling-wechat-converter/` 目录中。
 3. 重启 Obsidian 或在设置中刷新并启用插件。
 
----
-
-## ☕ 支持与赞助 <a id="support"></a>
-
-Wechat Converter 始终保持免费开源。如果它提升了您的写作与发布效率，欢迎请作者喝杯咖啡！
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" width="240">
-        <img src="images/support-wechat.png" alt="微信赞赏码" width="180" /><br />
-        <sub><b>微信赞赏</b></sub>
-      </td>
-      <td align="center" width="240">
-        <img src="images/support-alipay.jpg" alt="支付宝收款码" width="180" /><br />
-        <sub><b>支付宝</b></sub>
-      </td>
-    </tr>
-  </table>
-  <p><i>❤️ 开源不易，感谢每一位支持项目持续迭代的创作者！</i></p>
-</div>
+> 上游 Wechat Converter 仍可通过 Obsidian 社区插件市场安装（搜索 `Wechat converter`）。本 fork 使用独立插件 ID，不会覆盖上游版本。
 
 ---
 
-## 👨‍💻 关于作者 (About Author)
+## 🤝 上游与许可
 
-**DavidLam (林小卫很行)** —— 一名热衷于探索知识生产力、AI 落地与技术写作的创作者与独立开发者。
-
-- 🌐 **个人主页**：[xiaoweibox.top](https://xiaoweibox.top/) —— 记录技术探索、折腾心得与生活随笔
-- 📚 **Obsidian 专栏**：[小卫的 Obsidian 深度实践](https://xiaoweibox.top/blog/obsidian) —— 与本插件深度配套，系统分享个人知识库（PKM）搭建、高阶工作流与提效秘籍
-- 📢 **微信公众号**：微信扫码关注 **「林小卫很行」**，第一时间获取本插件更新动态、Obsidian 排版黑科技与前沿效率工具分享。
-
-<div align="center">
-  <img src="images/wechat-official-qr.png" alt="微信公众号：林小卫很行" width="160" /><br />
-  <sub><b>扫码关注公众号「林小卫很行」</b><br/>获取更多 Obsidian 高阶工作流、AI 写作黑科技与插件更新动态</sub>
-</div>
-
----
-
-## 🤝 贡献与许可
-
-- 欢迎提交 [Issue](https://github.com/DavidLam-oss/obsidian-wechat-converter/issues) 提出宝贵意见或 Bug 反馈。
-- 本项目采用 [MIT License](LICENSE) 授权。
+- 本项目是 [DavidLam-oss/obsidian-wechat-converter](https://github.com/DavidLam-oss/obsidian-wechat-converter) 的修改版 fork，原作者为 DavidLam（林小卫很行），原项目采用 [MIT License](LICENSE) 授权，版权归 林小卫（DavidLam）所有。
+- 本 fork 的修改与维护由 [tianshihao2003](https://github.com/tianshihao2003) 负责；本 fork 的 Issue 请提交至 [本仓库 Issues](https://github.com/tianshihao2003/obsidian-wechat-converter/issues)。
+- 如原项目对您有帮助，欢迎前往 [上游仓库](https://github.com/DavidLam-oss/obsidian-wechat-converter) 了解与支持原作者。

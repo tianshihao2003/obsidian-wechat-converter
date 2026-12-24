@@ -111,7 +111,7 @@ describe('Settings - About Tab & Sponsor Hall of Fame', () => {
     expect(badgeEl?.textContent).toBe('v2.10.6');
 
     const taglineEl = containerEl.querySelector('.apple-settings-about-tagline');
-    expect(taglineEl?.textContent).toContain('Obsidian 与全网发布 (Wechat Converter)');
+    expect(taglineEl?.textContent).toContain('Dumpling WeChat Converter');
 
     // 检查是否有 5 个快捷操作链接（含检查更新）
     const actionLinks = containerEl.querySelectorAll('.apple-settings-about-link');

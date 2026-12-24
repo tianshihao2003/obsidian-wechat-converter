@@ -1,6 +1,8 @@
-[简体中文](https://github.com/DavidLam-oss/obsidian-wechat-converter/blob/main/README.md) | English
+[简体中文](./README.md) | English
 
-# 📝 Wechat Converter for Obsidian
+# 📝 Dumpling WeChat Converter for Obsidian
+
+> **Personal fork notice**: This is a modified fork of [DavidLam-oss/obsidian-wechat-converter](https://github.com/DavidLam-oss/obsidian-wechat-converter) (Wechat Converter), maintained by [tianshihao2003](https://github.com/tianshihao2003), based on upstream version 2.13.2 and licensed under the MIT License. Original project copyright belongs to 林小卫 (DavidLam).
 
 **Technical writing with elegance and pure focus. Longform formatting · Multi-page image cards · Cross-platform publishing.**
 
@@ -10,9 +12,8 @@ An all-in-one publishing and formatting plugin for Obsidian. It not only solves 
 ![Obsidian](https://img.shields.io/badge/Obsidian-1.4.0+-purple)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Chrome Companion](https://img.shields.io/badge/Chrome%20Companion-Obsidian%20Publisher%20%E2%80%A2%20Available-7c3aed)
-[![Sponsor](https://img.shields.io/badge/Sponsor-Support%20Project-ff69b4?logo=github-sponsors)](#support)
 
-> ☕ **If this plugin saves you time formatting or publishing notes, consider [👉 buying the author a coffee](#support) to support ongoing development!**
+> 📦 **This repository does not contain build artifacts.** This fork is not published to the Obsidian Community Plugins directory; build locally with `npm install && npm run build`, then place `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/dumpling-wechat-converter/`.
 
 ---
 
@@ -207,60 +208,21 @@ Resolve dynamic IP changes with either the built-in official relay or a self-hos
 
 ## 📦 Installation
 
-### Method 1: Community Plugins (Recommended)
-1. Open Obsidian **Settings** → **Community plugins**.
-2. Turn off **Safe mode**, click **Browse**, and search for `Wechat converter`.
-3. Click **Install**, then **Enable**.
-
-### Method 2: BRAT (Beta Testing)
+### Method 1: BRAT (Beta Testing)
 1. Install the BRAT plugin.
-2. Add repository: `DavidLam-oss/obsidian-wechat-converter`.
+2. Add repository: `tianshihao2003/obsidian-wechat-converter`.
 
-### Method 3: Manual Installation
-1. Download `obsidian-wechat-converter.zip` from [GitHub Releases](https://github.com/DavidLam-oss/obsidian-wechat-converter/releases).
-2. Extract into `.obsidian/plugins/obsidian-wechat-converter/`.
+### Method 2: Local Build
+1. Clone this repository and run `npm install && npm run build`.
+2. Place the generated `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/dumpling-wechat-converter/`.
 3. Reload plugins and enable.
 
----
-
-## ☕ Support & Sponsor <a id="support"></a>
-
-Wechat Converter will remain free and open source. If it saves you time, consider buying the author a coffee!
-
-<div align="center">
-  <table>
-    <tr>
-      <td align="center" width="240">
-        <img src="images/support-wechat.png" alt="WeChat Pay QR Code" width="180" /><br />
-        <sub><b>WeChat Pay</b></sub>
-      </td>
-      <td align="center" width="240">
-        <img src="images/support-alipay.jpg" alt="Alipay QR Code" width="180" /><br />
-        <sub><b>Alipay</b></sub>
-      </td>
-    </tr>
-  </table>
-  <p><i>❤️ Thank you to every creator supporting this project!</i></p>
-</div>
+> Upstream Wechat Converter remains available in the Obsidian Community Plugins directory (search `Wechat converter`). This fork uses a separate plugin ID and does not overwrite it.
 
 ---
 
-## 👨‍💻 Author
+## 🤝 Upstream & License
 
-**DavidLam (林小卫很行)** — Creator passionate about personal productivity, PKM, and technical writing.
-
-- 🌐 **Personal Website**: [xiaoweibox.top](https://xiaoweibox.top/)
-- 📚 **Obsidian Column**: [Obsidian In-Depth Practices](https://xiaoweibox.top/blog/obsidian) — Systemic guides on building personal knowledge bases (PKM), advanced workflows, and productivity setups.
-- 📢 **WeChat Official Account**: **林小卫很行** — Sharing Obsidian power-user workflows, AI-assisted writing, and cutting-edge productivity tools.
-
-<div align="center">
-  <img src="images/wechat-official-qr.png" alt="WeChat Official Account: 林小卫很行" width="160" /><br />
-  <sub><b>Scan to follow Official Account "林小卫很行"</b><br/>For Obsidian advanced workflows, AI writing tips, and plugin release updates</sub>
-</div>
-
----
-
-## 🤝 Contributing & License
-
-- Issues and Pull Requests are welcome via [GitHub Issues](https://github.com/DavidLam-oss/obsidian-wechat-converter/issues).
-- Released under the [MIT License](LICENSE).
+- This project is a modified fork of [DavidLam-oss/obsidian-wechat-converter](https://github.com/DavidLam-oss/obsidian-wechat-converter) by DavidLam (林小卫很行), released under the [MIT License](LICENSE); original copyright belongs to 林小卫 (DavidLam).
+- Modifications in this fork are maintained by [tianshihao2003](https://github.com/tianshihao2003); please report fork issues via [this repository's Issues](https://github.com/tianshihao2003/obsidian-wechat-converter/issues).
+- If you find the upstream project useful, consider visiting the [upstream repository](https://github.com/DavidLam-oss/obsidian-wechat-converter) to learn about and support the original author.

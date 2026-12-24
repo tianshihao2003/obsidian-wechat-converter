@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-wechat-converter",
+	"name": "dumpling-wechat-converter",
 	"version": "2.13.2",
-	"description": "Obsidian plugin for WeChat articles, Feishu cloud docs, and multi-platform publishing.",
+	"description": "Personal fork of Wechat Converter: Obsidian plugin for WeChat articles, cards, Feishu cloud docs, and multi-platform publishing.",
 	"main": "main.js",
 	"scripts": {
 		"prepare": "node scripts/install-git-hooks.mjs",
@@ -38,7 +38,7 @@
 		"style",
 		"formatter"
 	],
-	"author": "DavidLam | 公众号：林小卫很行",
+	"author": "tianshihao2003 (fork of DavidLam's Wechat Converter)",
 	"license": "MIT",
 	"devDependencies": {
 		"@eslint/js": "^9.39.4",
