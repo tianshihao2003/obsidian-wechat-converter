@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`../apple-style-view-shared.js`、`./settings-tab-shell.js`、`./wechat-tab.js`、`./ai-tab.js`、`./wechat-account-modal.js`、`./confirm-modal.js`。
+关键依赖：`../apple-style-view-shared.js`、`./settings-tab-shell.js`、`./wechat-tab.js`、`./about-tab.js`、`./wechat-account-modal.js`、`./confirm-modal.js`。
 
 ## 维护规则
 
@@ -33,7 +33,6 @@ import {
 } from '../apple-style-view-shared.js';
 import { settingsTabShellMethods } from './settings-tab-shell.js';
 import { wechatSettingsMethods } from './wechat-tab.js';
-import { aiSettingsMethods } from './ai-tab.js';
 import { wechatAccountModalMethods } from './wechat-account-modal.js';
 import { confirmModalMethods } from './confirm-modal.js';
 
@@ -67,16 +66,6 @@ class AppleStyleSettingTab extends PluginSettingTab {
     return isAbsolutePathLike(vaultPath);
   }
 
-  refreshOpenConverterAiState() {
-    const view = /** @type {ConverterViewRefreshLike | null} */ (this.plugin.getConverterView?.() || null);
-    if (view && typeof view.updateAiToolbarState === 'function') {
-      view.updateAiToolbarState();
-    }
-    if (view && typeof view.refreshAiLayoutPanel === 'function') {
-      view.refreshAiLayoutPanel();
-    }
-  }
-
   display() {
     const renderSettingsContent = /** @type {() => void} */ (settingsTabShellMethods.renderSettingsContent);
     renderSettingsContent.call(this);
@@ -102,7 +91,6 @@ Object.assign(
   confirmModalMethods,
   settingsTabShellMethods,
   wechatSettingsMethods,
-  aiSettingsMethods,
   wechatAccountModalMethods,
 );
 

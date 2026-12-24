@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `wechatPublishMethods`，用于微信、飞书或多平台发布流程的 UI 编排。
+输出 `wechatPublishMethods`，用于微信公众号草稿同步流程的 UI 编排。
 
 ## 定位
 
@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`./wechat-preview-export.js`、`./wechat-account-state.js`、`./wechat-modal-shell.js`、`./wechat-sync-modal.js`、`./wechat-multiplatform-actions.js`、`./wechat-sync-action.js`、`./card-publish-action.js`。
+关键依赖：`./wechat-preview-export.js`、`./wechat-account-state.js`、`./wechat-modal-shell.js`、`./wechat-sync-modal.js`、`./wechat-sync-action.js`。
 
 ## 维护规则
 
@@ -29,18 +29,14 @@ import { wechatPreviewExportMethods } from './wechat-preview-export.js';
 import { wechatAccountStateMethods } from './wechat-account-state.js';
 import { wechatModalShellMethods } from './wechat-modal-shell.js';
 import { wechatSyncModalMethods } from './wechat-sync-modal.js';
-import { wechatMultiPlatformActionMethods } from './wechat-multiplatform-actions.js';
 import { wechatSyncActionMethods } from './wechat-sync-action.js';
-import { cardPublishActionMethods } from './card-publish-action.js';
 
 const wechatPublishMethods = {
   ...wechatPreviewExportMethods,
   ...wechatAccountStateMethods,
   ...wechatModalShellMethods,
   ...wechatSyncModalMethods,
-  ...wechatMultiPlatformActionMethods,
   ...wechatSyncActionMethods,
-  ...cardPublishActionMethods,
 };
 
 export { wechatPublishMethods };

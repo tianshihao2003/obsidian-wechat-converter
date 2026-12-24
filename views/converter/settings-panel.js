@@ -1,7 +1,7 @@
 /*
 ## 核心功能
 
-实现转换器顶部工具栏和文章/贴图设置表单的构建能力。
+实现转换器顶部工具栏和文章设置表单的构建能力。
 
 ## 输入
 
@@ -26,7 +26,6 @@
 */
 
 import {
-  toRecord,
   APPLE_STYLE_VIEW_TITLE,
   getObsidianSetIcon,
   getAppleThemeApi,
@@ -38,7 +37,6 @@ import { showCustomThemeModal } from './custom-theme-modal.js';
 import { buildHeadingStyleSection } from './heading-style-controls.js';
 import { buildImageBorderSection } from './image-border-controls.js';
 import { buildThemeColorSection } from './theme-color-controls.js';
-import { mountPromoBanner } from './promo-banner.js';
 import {
   compileCustomThemeToAppleConfig,
   findCustomTheme,
@@ -66,11 +64,6 @@ createSettingsPanel(container) {
   // 1. 创建顶部双行 Header 容器
   const header = container.createEl('div', { cls: 'apple-preview-header' });
 
-  // 1.0 特惠通知插槽 (Promo Banner Slot: 严格固定在 Header 下方与 Preview 之间)
-  const promoSlot = container.createEl('div', { cls: 'apple-converter-promo-slot' });
-  this.promoSlot = promoSlot;
-  mountPromoBanner(promoSlot, this.plugin).catch(() => {});
-
   // 1.1 第一行：Title Row
   const topRow = header.createEl('div', { cls: 'apple-preview-header-top apple-top-toolbar' });
   this.currentDocLabel = topRow.createEl('div', { cls: 'apple-toolbar-title' });
@@ -84,41 +77,8 @@ createSettingsPanel(container) {
   const bottomRow = header.createEl('div', { cls: 'apple-preview-header-bottom hidden' });
   this.headerBottomRow = bottomRow;
 
-  // 1.2.1 第二行左侧：微型 Icon 分段模式切换胶囊
-  const segment = bottomRow.createEl('div', { cls: 'apple-preview-mode-segment' });
+  // 1.2.1 第二行左侧：文档标题占位（模式切换已随贴图/卡片模式移除）
   const setIcon = getObsidianSetIcon();
-  const selfRec = toRecord(this);
-
-  selfRec.btnArticleMode = segment.createEl('button', {
-    cls: 'apple-mode-btn active',
-    attr: { type: 'button', 'aria-label': '文章排版模式' }
-  });
-  const btnArt = /** @type {HTMLElement} */ (selfRec.btnArticleMode);
-  if (typeof setIcon === 'function') {
-    setIcon(btnArt, 'align-left');
-  }
-
-  selfRec.btnStickerMode = segment.createEl('button', {
-    cls: 'apple-mode-btn',
-    attr: { type: 'button', 'aria-label': '微信贴图模式' }
-  });
-  const btnStk = /** @type {HTMLElement} */ (selfRec.btnStickerMode);
-  if (typeof setIcon === 'function') {
-    setIcon(btnStk, 'layout-grid');
-  }
-
-  selfRec.btnCardMode = segment.createEl('button', {
-    cls: 'apple-mode-btn',
-    attr: { type: 'button', 'aria-label': '图片卡片模式' }
-  });
-  const btnCard = /** @type {HTMLElement} */ (selfRec.btnCardMode);
-  if (typeof setIcon === 'function') {
-    setIcon(btnCard, 'image');
-  }
-
-  btnArt.addEventListener('click', () => this.switchPreviewMode('article'));
-  btnStk.addEventListener('click', () => this.switchPreviewMode('sticker'));
-  btnCard.addEventListener('click', () => this.switchPreviewMode('card'));
 
   // 1.2.2 第二行右侧：操作按钮组
   const actions = bottomRow.createEl('div', { cls: 'apple-toolbar-actions' });
@@ -147,7 +107,6 @@ createSettingsPanel(container) {
     this.toggleSettingsPanel();
   });
   this.settingsBtn = settingsButton;
-  this.aiLayoutBtn = createIconBtn('sparkles', 'AI 编排', () => this.onAiLayoutButtonClick());
 
   // [复制] 按钮（移动端隐藏，避免误导）
   if (!isMobileClient(this.app)) {
@@ -156,15 +115,8 @@ createSettingsPanel(container) {
     this.copyBtn = null;
   }
 
-  // [卡片导出] 按钮（仅卡片模式显示；B05 接入导出弹窗）
-  const cardExportBtn = createIconBtn('download', '图片卡片导出', () => {
-    if (typeof this.openCardExportModal === 'function') this.openCardExportModal();
-  });
-  cardExportBtn.addClass('hidden');
-  this.cardExportBtn = cardExportBtn;
-
-  // [同步] 按钮（始终显示；未配置账号时点击后引导去设置；卡片模式改为创建图片消息草稿）
-  this.publishBtn = createIconBtn('send', '发布与分发', () => this.showSyncModal());
+  // [同步] 按钮（始终显示；未配置账号时点击后引导去设置）
+  this.publishBtn = createIconBtn('send', '发到公众号草稿', () => this.showSyncModal());
 
   // 2. 创建悬浮设置层 (初始隐藏)
   this.settingsOverlay = container.createEl('div', { cls: 'apple-settings-overlay' });
@@ -173,18 +125,6 @@ createSettingsPanel(container) {
 
   const articleSettingsWrapper = /** @type {ObsidianElementLike} */ (settingsArea.createEl('div', { cls: 'apple-settings-article-wrapper' }));
   this.articleSettingsWrapper = articleSettingsWrapper;
-
-  const stickerSettingsWrapper = /** @type {ObsidianElementLike} */ (settingsArea.createEl('div', { cls: 'apple-settings-sticker-wrapper hidden' }));
-  if ('hidden' in stickerSettingsWrapper) stickerSettingsWrapper.hidden = true;
-  this.stickerSettingsWrapper = stickerSettingsWrapper;
-
-  // 卡片设置浮层（B03）：DOM 由 card-settings.js 构建
-  const cardSettingsWrapper = /** @type {ObsidianElementLike} */ (settingsArea.createEl('div', { cls: 'apple-settings-card-wrapper hidden' }));
-  if ('hidden' in cardSettingsWrapper) cardSettingsWrapper.hidden = true;
-  this.cardSettingsWrapper = cardSettingsWrapper;
-  if (typeof this.buildCardSettingsPanel === 'function') {
-    this.buildCardSettingsPanel();
-  }
 
   const targetArea = articleSettingsWrapper;
 
@@ -553,27 +493,6 @@ createSettingsPanel(container) {
   });
   captionSection.classList.add('apple-settings-inline-toggle');
 
-  // === 文章末尾互动三连卡 ===
-  const engagementCardSection = this.createSection(advancedArea, '文章末尾互动三连卡', (section) => {
-    const row = section.createEl('div', { cls: 'apple-settings-inline-row' });
-    const toggle = row.createEl('label', { cls: 'apple-toggle' });
-    const checkbox = /** @type {ObsidianInputLike} */ (toggle.createEl('input', { type: 'checkbox', cls: 'apple-toggle-input' }));
-    checkbox.checked = !!this.plugin.settings.enableEngagementCard;
-    toggle.createEl('span', { cls: 'apple-toggle-slider' });
-
-    section.createEl('span', {
-      text: '在文末展示自适应点赞、在看、转发互动卡',
-      cls: 'apple-settings-inline-tip',
-    });
-
-    checkbox.addEventListener('change', async () => {
-      this.plugin.settings.enableEngagementCard = checkbox.checked;
-      await this.plugin.saveSettings();
-      await this.convertCurrent(true);
-    });
-  });
-  engagementCardSection.classList.add('apple-settings-inline-toggle');
-
   // === 横滑图片块提示 ===
   this.createSection(advancedArea, '横滑图片块', (section) => {
     const imageBlockCommand = getImageSwipeCommandCopy(this.app, 'image-swipe').name;
@@ -604,59 +523,7 @@ createSettingsPanel(container) {
     }
   }
 
-  // === 3. 渲染贴图模式专属设置 ===
-  const stickerWrapperRaw = /** @type {unknown} */ (this.stickerSettingsWrapper);
-  if (stickerWrapperRaw && typeof stickerWrapperRaw === 'object' && 'createDiv' in stickerWrapperRaw) {
-    const stickerWrapper = /** @type {ObsidianElementLike} */ (stickerWrapperRaw);
-
-    // 3.2 配图序号开关
-    const indexSection = this.createSection(stickerWrapper, '配图序号', (section) => {
-      const container = section.createEl('div', { cls: 'apple-sticker-toggle-row' });
-      const labelGroup = container.createDiv({ cls: 'apple-sticker-toggle-copy' });
-      labelGroup.createEl('span', {
-        text: '在文案中插入 [配图 N]',
-        cls: 'apple-sticker-toggle-label',
-      });
-      labelGroup.createEl('span', {
-        text: '便于读者对应下方图片；只影响贴图文案。',
-        cls: 'apple-sticker-toggle-description',
-      });
-
-      const toggle = container.createDiv({ cls: 'apple-toggle' });
-      const checkbox = toggle.createEl('input', { type: 'checkbox', cls: 'apple-toggle-input' });
-      checkbox.checked = Boolean(this.insertStickerImageIndex);
-      toggle.createEl('span', { cls: 'apple-toggle-slider' });
-
-      container.addEventListener('click', (e) => {
-        if (e.target !== checkbox) {
-          e.preventDefault();
-          checkbox.checked = !checkbox.checked;
-          checkbox.dispatchEvent(new Event('change'));
-        }
-      });
-
-      checkbox.addEventListener('change', () => {
-        this.insertStickerImageIndex = checkbox.checked;
-        this.renderStickerPreview();
-      });
-      this.stickerIndexToggleState = { checkbox, toggle };
-    });
-    indexSection.classList.add('apple-settings-inline-toggle');
-
-    // 3.3 纯文本转换说明
-    this.createSection(stickerWrapper, '纯文本转换规则', (section) => {
-      const card = section.createDiv({ cls: 'apple-settings-info-card' });
-      card.createEl('p', {
-        text: '· 自动忽略 Frontmatter 等机器信息\n· 代码块、表格、公式和脚注会转换为可读纯文本\n· 只影响预览和草稿，不会改动笔记原文',
-        cls: 'apple-settings-info-card-text'
-      });
-    });
-  }
-
-  this.aiLayoutOverlay = container.createEl('div', { cls: 'apple-ai-layout-overlay' });
-  this.createAiLayoutPanel(this.aiLayoutOverlay);
-  this.updateAiToolbarState();
-  this.syncPreviewModeUi?.();
+  this.updateSettingsButtonLabel?.();
 }
 ,
 createSection(parent, label, builder) {

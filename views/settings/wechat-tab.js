@@ -39,7 +39,7 @@ import {
   fetchCurrentPublicIp,
   writeClipboardText,
 } from '../apple-style-view-shared.js';
-import { renderSectionHeader } from './platform-wall.js';
+import { renderSectionHeader } from './section-header.js';
 import { resolveCustomCssSource } from '../../services/custom-css-source.js';
 import { compileCustomCss } from '../../services/custom-css-compiler.js';
 
@@ -110,7 +110,6 @@ async function describeCustomCssStatus(plugin) {
   const sourceWarning = source.diagnostics.find((item) => item.severity === 'warning');
   if (sourceWarning) return sourceWarning.message;
   if (!source.cssText.trim()) return '尚未填写 CSS';
-  if (viewStatus?.state === 'ai-skipped') return '当前为 AI 编排，自定义 CSS 不会应用';
 
   const sourceLabel = source.kind === 'note'
     ? `当前使用 ${source.path}`
@@ -644,15 +643,10 @@ const wechatSettingsMethods = {
     item3.createEl('strong', { text: '平台兼容过滤：' });
     item3.createSpan({ text: '插件会自动将 CSS 选择器内联注入元素，但微信仍会过滤外部网络字体与部分动画；文字背景尽量避免使用复杂渐变色（深色模式下会被微信强制混合压平）。' });
 
-    // 条目 4：与 AI 编排互斥
+    // 条目 4：建议先测后发
     const item4 = warningList.createDiv({ cls: 'owc-custom-css-warning-item' });
-    item4.createEl('strong', { text: 'AI 编排独立：' });
-    item4.createSpan({ text: '当文章已使用「AI 视觉编排」结果时，自定义 CSS 不生效（两者为互不干扰的独立排版系统）。' });
-
-    // 条目 5：建议先测后发
-    const item5 = warningList.createDiv({ cls: 'owc-custom-css-warning-item' });
-    item5.createEl('strong', { text: '测试建议：' });
-    item5.createSpan({ text: '编写新规则后，建议先用「复制到公众号」或「同步草稿箱」在微信端预览确认排版效果。' });
+    item4.createEl('strong', { text: '测试建议：' });
+    item4.createSpan({ text: '编写新规则后，建议先用「复制到公众号」或「同步草稿箱」在微信端预览确认排版效果。' });
 
     // 使用指南外链
     const customCssGuideSetting = new Setting(containerEl)

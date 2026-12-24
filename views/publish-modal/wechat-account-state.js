@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `wechatAccountStateMethods`，用于微信、飞书或多平台发布流程的 UI 编排。
+输出 `wechatAccountStateMethods`，用于微信公众号草稿同步流程的 UI 编排。
 
 ## 定位
 

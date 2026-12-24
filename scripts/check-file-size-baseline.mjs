@@ -57,7 +57,6 @@ const GENERATED_FILES = new Set([
   "main.js",
   "styles.css",
   "services/generated-embedded-deps.js",
-  "services/ai-layout-runtime/generated-skills.js",
 ]);
 
 /** 不属于插件产品源码的目录（独立服务、测试、样例、文档、依赖）。 */

@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`./dom-utils.js`、`./sticker-constants.js`。
+关键依赖：`./dom-utils.js`、`./wechat-video.js`。
 
 ## 维护规则
 
@@ -26,17 +26,7 @@
 */
 
 import { createHtmlContainer, getActiveDocument } from './dom-utils.js';
-import {
-  STICKER_MAX_CONTENT_LENGTH,
-  STICKER_MAX_IMAGES,
-  STICKER_MAX_TITLE_LENGTH,
-} from './sticker-constants.js';
 import { processAllVideos as defaultProcessAllVideos } from './wechat-video.js';
-
-/** 按 Unicode 码点计数，避免 emoji 被 String.length 算成两个字符 */
-function countCodePoints(value) {
-  return Array.from(String(value || '')).length;
-}
 
 /**
  * @typedef {{ mediaId: string, fingerprint?: string, uploadedAt?: number }} CoverCacheEntry
@@ -519,75 +509,5 @@ export function createWechatSyncService(deps) {
         draftWarnings: draftInspection.warnings,
       };
     },
-  };
-}
-
-/**
- * @typedef {{ createImageDraft?: (options: Record<string, unknown>) => Promise<{ media_id?: string }> }} StickerApiLike
- */
-
-/**
- * 微信贴图（newspic）草稿发布函数
- *
- * @param {object} options
- * @param {WechatAccountLike} options.account
- * @param {StickerApiLike} options.api - WechatAPI 实例
- * @param {string} options.title - 贴图标题
- * @param {string} [options.content=''] - 贴图纯文本描述
- * @param {string[]} options.imageMediaIds - 图片素材 media_id 列表
- * @param {{ crop_percent_list: Array<{ratio:string,x1:string,y1:string,x2:string,y2:string}> } | null} [options.coverInfo] - 可选封面裁切元数据（仅卡片发布传入）
- * @param {number} [options.maxTitleLength=STICKER_MAX_TITLE_LENGTH] - 标题产品上限
- * @param {string} [options.titleLabel='微信贴图标题'] - 标题错误文案前缀
- * @param {string} [options.contentLabel='微信贴图文案'] - 文案错误文案前缀
- * @returns {Promise<{ mediaId: string }>}
- */
-export async function syncStickerDraft({
-  account,
-  api,
-  title,
-  content = '',
-  imageMediaIds,
-  coverInfo = null,
-  maxTitleLength = STICKER_MAX_TITLE_LENGTH,
-  titleLabel = '微信贴图标题',
-  contentLabel = '微信贴图文案',
-}) {
-  const stickerApi = /** @type {StickerApiLike} */ (api);
-  if (!stickerApi || typeof stickerApi.createImageDraft !== 'function') {
-    throw new Error('当前微信 API 实例未支持 createImageDraft 方法');
-  }
-  const normalizedTitle = String(title || '').trim();
-  if (normalizedTitle.length === 0) {
-    throw new Error(`${titleLabel}不能为空`);
-  }
-  if (countCodePoints(normalizedTitle) > maxTitleLength) {
-    throw new Error(`${titleLabel}不能超过 ${maxTitleLength} 字`);
-  }
-  const normalizedContent = String(content || '');
-  if (countCodePoints(normalizedContent) > STICKER_MAX_CONTENT_LENGTH) {
-    throw new Error(`${contentLabel}不能超过 ${STICKER_MAX_CONTENT_LENGTH} 字`);
-  }
-  if (!Array.isArray(imageMediaIds) || imageMediaIds.length === 0) {
-    throw new Error('微信贴图至少需要 1 张图片');
-  }
-  if (imageMediaIds.length > STICKER_MAX_IMAGES) {
-    throw new Error(`微信贴图最多支持 ${STICKER_MAX_IMAGES} 张图片`);
-  }
-
-  /** @type {Record<string, unknown>} */
-  const draftOptions = {
-    title: normalizedTitle,
-    content: normalizedContent,
-    imageMediaIds,
-    needOpenComment: account.openComment ? 1 : 0,
-    onlyFansCanComment: account.onlyFansCanComment ? 1 : 0
-  };
-  if (coverInfo) draftOptions.coverInfo = coverInfo;
-  const res = await stickerApi.createImageDraft(draftOptions);
-
-  const mediaId = res && typeof res.media_id === 'string' ? res.media_id : '';
-
-  return {
-    mediaId
   };
 }

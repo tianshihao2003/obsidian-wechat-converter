@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`./views/apple-style-view.js`、`./views/settings/apple-style-setting-tab.js`、`./services/ai-layout-cache.js`、`./services/plugin-settings.js`、`./views/apple-style-view-shared.js`。
+关键依赖：`./views/apple-style-view.js`、`./views/settings/apple-style-setting-tab.js`、`./services/plugin-settings.js`、`./views/apple-style-view-shared.js`。
 
 ## 维护规则
 
@@ -28,20 +28,10 @@
 import { AppleStyleView } from './views/apple-style-view.js';
 import { AppleStyleSettingTab } from './views/settings/apple-style-setting-tab.js';
 import { showCustomThemeModal } from './views/converter/custom-theme-modal.js';
-import {
-  getArticleLayoutStateFromSettings,
-  saveArticleLayoutStateToSettings,
-} from './services/ai-layout-cache.js';
 import { normalizeLoadedSettings } from './services/plugin-settings.js';
 import { normalizeCustomCssNotePath } from './services/custom-css-source.js';
 import {
-  createWechatSyncBridgeService,
   stripMarkdownFrontmatter,
-  normalizeMultiPlatformSyncSettings,
-  applyWechatSyncClientRegistryUpdate, applyWechatSyncPairingRegistryUpdate, formatWechatsyncCheckedAt,
-  describeWechatsyncConnectionState,
-  renderWechatsyncConnectionStatusBar,
-  updateFeishuHistoryPath,
   WechatAPI,
   obsidianApi,
   Plugin,
@@ -51,16 +41,13 @@ import {
   revealLeafCompat,
   getPluginSettings,
   setPluginSettings,
-  refreshSettingTabCompat,
-  toReadableError,
-  toRecord,
   APPLE_STYLE_VIEW,
   APPLE_STYLE_VIEW_TITLE,
   getImageSwipeCommandCopy,
   createImageSwipeCalloutMarkdown,
   isMobileClient,
 } from './views/apple-style-view-shared.js';
-import { drainCaptureQueue } from './services/card-render-capture.js';
+import { drainCaptureQueue } from './services/screenshot-capture.js';
 import { normalizeVaultPath } from './services/path-utils.js';
 import { checkCredentialDowngrade, isRecord, canonicalJsonEqual } from './services/settings-guard.js';
 
@@ -139,21 +126,11 @@ class AppleStylePlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       if (this._unloaded) return;
       this.migrateLegacyConverterLeafTitles().catch((error) => console.warn('同步转换器标题失败:', error));
-      this.startWechatSyncBridgeInBackground('layout-ready');
     });
 
     if (typeof this.app.vault.on === 'function') {
       this.registerEvent(
         this.app.vault.on('rename', (file, oldPath) => {
-          const pluginSettings = /** @type {PluginSettingsLike} */ (getPluginSettings(this));
-          if (pluginSettings.feishuSync) {
-            const changed = updateFeishuHistoryPath(pluginSettings.feishuSync, oldPath, file.path);
-            if (changed) {
-              this.saveSettings().catch((err) => {
-                console.error('保存重命名设置失败:', err);
-              });
-            }
-          }
           this.handleCustomCssNoteModified({ path: oldPath });
           this.handleCustomCssNoteModified(file);
         })
@@ -334,107 +311,6 @@ class AppleStylePlugin extends Plugin {
     return false;
   }
 
-  /**
-   * @template T
-   * @param {string} label
-   * @param {() => Promise<T>} operation
-   * @returns {Promise<T>}
-   */
-  _queueWechatSyncBridgeLifecycle(label, operation) {
-    const previous = /** @type {Promise<unknown>} */ (
-      this._wechatSyncBridgeLifecycle || Promise.resolve()
-    );
-    const queued = previous.catch(() => undefined).then(() => operation());
-    this._wechatSyncBridgeLifecycle = queued.catch((error) => {
-      console.warn(`[Wechatsync] bridge ${label} failed:`, error);
-    });
-    return queued;
-  }
-
-  getWechatSyncBridgeService() {
-    const pluginSettings = getPluginSettings(this);
-    const settings = normalizeMultiPlatformSyncSettings(pluginSettings['multiPlatformSync']);
-    const cacheKey = `${settings.port}:${settings.token}:${settings.allowRemote ? 1 : 0}`;
-    if (this._wechatSyncBridgeService && this._wechatSyncBridgeCacheKey === cacheKey) {
-      return this._wechatSyncBridgeService;
-    }
-
-    if (this._wechatSyncBridgeService?.stop) {
-      void this._wechatSyncBridgeService.stop().catch((error) => {
-        console.warn('停止旧浏览器插件连接失败:', error);
-      });
-    }
-
-    this._wechatSyncBridgeCacheKey = cacheKey;
-    const bridge = createWechatSyncBridgeService({
-        port: settings.port,
-        token: settings.token,
-        allowRemote: settings.allowRemote,
-        serverVersion: this.manifest?.version || '',
-        initialConnectedClients: settings.connectedClients || [],
-        initialPairedClients: settings.pairedClients || [],
-        initialPendingClients: settings.pendingClients || [],
-        onClientRegistryChange: async (clients) => {
-          const currentSettings = getPluginSettings(this);
-          // A live hello promotes connection.status so the UI recovers after reload.
-          const registryUpdate = applyWechatSyncClientRegistryUpdate(
-            toRecord(currentSettings['multiPlatformSync']),
-            Array.isArray(clients) ? clients : [],
-            { persistedSettings: toRecord(toRecord(this._committedSettings)['multiPlatformSync']) }
-          );
-          currentSettings['multiPlatformSync'] = registryUpdate.settings;
-          if (registryUpdate.shouldPersist) await this.saveSettings();
-          refreshSettingTabCompat(/** @type {SettingTabCompatLike | null | undefined} */ ((/** @type {AppLike} */ (this.app)).setting?.activeTab));
-        },
-        onPairingRegistryChange: async (registry) => {
-          const currentSettings = getPluginSettings(this);
-          const pairingUpdate = applyWechatSyncPairingRegistryUpdate(
-            toRecord(currentSettings['multiPlatformSync']),
-            registry,
-            { persistedSettings: toRecord(toRecord(this._committedSettings)['multiPlatformSync']) }
-          );
-          currentSettings['multiPlatformSync'] = pairingUpdate.settings;
-          if (pairingUpdate.shouldPersist) await this.saveSettings();
-          refreshSettingTabCompat(/** @type {SettingTabCompatLike | null | undefined} */ ((/** @type {AppLike} */ (this.app)).setting?.activeTab));
-        },
-    });
-    /** @type {{ start: () => Promise<unknown>, stop: () => Promise<unknown> }} */
-    const lifecycleBridge = bridge;
-    const startBridge = lifecycleBridge.start;
-    const stopBridge = lifecycleBridge.stop;
-    lifecycleBridge.start = () => this._queueWechatSyncBridgeLifecycle('start', startBridge);
-    lifecycleBridge.stop = () => this._queueWechatSyncBridgeLifecycle('stop', stopBridge);
-    this._wechatSyncBridgeService = bridge;
-    return this._wechatSyncBridgeService;
-  }
-
-  startWechatSyncBridgeInBackground(reason = 'manual') {
-    if (this._unloaded) return;
-    const pluginSettings = getPluginSettings(this);
-    const settings = normalizeMultiPlatformSyncSettings(pluginSettings['multiPlatformSync']);
-    if (!settings.enabled) return;
-
-    const bridge = this.getWechatSyncBridgeService();
-    bridge.start()
-      .then((status) => {
-        console.debug('[Wechatsync] bridge warm start', {
-          reason,
-          port: settings.port,
-          status,
-        });
-      })
-      .catch((error) => {
-        const errorRecord = toRecord(error);
-        const readableError = toReadableError(error);
-        console.warn('[Wechatsync] bridge warm start failed', {
-          reason,
-          port: settings.port,
-          code: errorRecord.code,
-          message: readableError.message,
-        });
-      });
-  }
-
   getPluginDataPath() {
     let raw = '';
     if (this.manifest?.dir && typeof this.manifest.dir === 'string') {
@@ -504,23 +380,6 @@ class AppleStylePlugin extends Plugin {
       const rawDiskBaseline = JSON.parse(JSON.stringify(loadedRaw));
       const { settings: migratedSettings, didMigrate } = normalizeLoadedSettings(loadedRaw, { isVirginInstall: false });
 
-      // 重置内存中的运行态连接状态
-      const bridgeSettings = normalizeMultiPlatformSyncSettings(migratedSettings.multiPlatformSync);
-      const stableCapabilities = { ...(bridgeSettings.connection.capabilities || {}) };
-      delete stableCapabilities.proLicensed;
-      migratedSettings.multiPlatformSync = normalizeMultiPlatformSyncSettings({
-        ...bridgeSettings,
-        connectedClients: bridgeSettings.connectedClients.map((client) => ({
-          ...client,
-          status: 'disconnected',
-        })),
-        connection: {
-          ...bridgeSettings.connection,
-          status: 'untested',
-          capabilities: stableCapabilities,
-        },
-      });
-
       if (didMigrate) {
         this._committedSettings = JSON.parse(JSON.stringify(rawDiskBaseline));
         setPluginSettings(this, migratedSettings);
@@ -549,17 +408,6 @@ class AppleStylePlugin extends Plugin {
   }
   /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument -- reason: close the scoped disable block above */
 
-  getArticleLayoutState(sourcePath = '', selection = {}) {
-    return getArticleLayoutStateFromSettings(getPluginSettings(this), sourcePath, selection);
-  }
-
-  async saveArticleLayoutState(sourcePath = '', nextState = null, selection = {}) {
-    const saved = saveArticleLayoutStateToSettings(getPluginSettings(this), sourcePath, nextState, selection);
-    if (!saved) return false;
-    const res = await this.saveSettings();
-    return Boolean(res && res.success !== false);
-  }
-
   async saveSettings(draftSettings = null, options = {}) {
     const next = (this._saveQueue || Promise.resolve()).then(async () => {
       return await this._executeSaveSettings(draftSettings, options);
@@ -568,7 +416,7 @@ class AppleStylePlugin extends Plugin {
     return await next;
   }
 
-  /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- reason: dynamic configuration mutations, credential guards, and serialization safely handle raw settings objects */
+  /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- reason: dynamic configuration mutations, credential guards, and serialization safely handle raw settings objects */
   async _executeSaveSettings(draftSettings, options) {
     const candidate = JSON.parse(JSON.stringify(draftSettings || getPluginSettings(this)));
 
@@ -663,16 +511,6 @@ class AppleStylePlugin extends Plugin {
     }
   }
 
-  async deleteAiProvider(providerId) {
-    const draft = JSON.parse(JSON.stringify(getPluginSettings(this)));
-    if (draft.ai?.providers) {
-      draft.ai.providers = draft.ai.providers.filter((p) => p.id !== providerId);
-      if (draft.ai.defaultProviderId === providerId) draft.ai.defaultProviderId = draft.ai.providers[0]?.id || '';
-      if (draft.ai.defaultImageProviderId === providerId) draft.ai.defaultImageProviderId = draft.ai.providers.find((p) => p.supportsImage)?.id || '';
-    }
-    return await this.saveSettings(draft, { intent: { action: 'delete_ai_provider', entityType: 'ai_provider', targetId: providerId } });
-  }
-
   async deleteWechatAccount(accountId) {
     const draft = JSON.parse(JSON.stringify(getPluginSettings(this)));
     if (Array.isArray(draft.wechatAccounts)) {
@@ -684,16 +522,9 @@ class AppleStylePlugin extends Plugin {
 
   async clearCredential(entityType, targetId, fieldPath) {
     const draft = JSON.parse(JSON.stringify(getPluginSettings(this)));
-    if (entityType === 'ai_provider') {
-      const p = draft.ai?.providers?.find((item) => item.id === targetId);
-      if (p && fieldPath === 'apiKey') p.apiKey = '';
-    } else if (entityType === 'wechat_account') {
+    if (entityType === 'wechat_account') {
       const acc = draft.wechatAccounts?.find((item) => item.id === targetId);
       if (acc && fieldPath === 'appSecret') acc.appSecret = '';
-    } else if (entityType === 'feishu' && fieldPath === 'appSecret') {
-      if (draft.feishuSync) draft.feishuSync.appSecret = '';
-    } else if (entityType === 'bridge' && fieldPath === 'token') {
-      if (draft.multiPlatformSync) draft.multiPlatformSync.token = '';
     }
     return await this.saveSettings(draft, { intent: { action: 'clear_credential', entityType, targetId, fieldPath } });
   }
@@ -737,7 +568,7 @@ class AppleStylePlugin extends Plugin {
       view.requestRender();
     }
   }
-  /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- reason: close the scoped disable block above */
+  /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- reason: close the scoped disable block above */
 
   async onunload() {
     this._unloaded = true;
@@ -745,29 +576,8 @@ class AppleStylePlugin extends Plugin {
       window.clearTimeout(this._customCssPreviewNoticeTimer);
       this._customCssPreviewNoticeTimer = 0;
     }
-    if (this._wechatSyncBridgeService?.stop) {
-      await this._wechatSyncBridgeService.stop().catch((error) => {
-        console.warn('停止浏览器插件连接失败:', error);
-      });
-    }
-    // 释放卡片捕获排队与视图生命周期资源（§5.4「关闭视图/卸载插件时取消未完成工作」）
+    // 取消未完成的截图排队，避免卸载后仍有等待中的任务
     drainCaptureQueue('plugin-unloaded');
-    try {
-      const leaves = this.app?.workspace?.getLeavesOfType?.(APPLE_STYLE_VIEW) || [];
-      /* eslint-disable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- 视图动态解构与卡片资源释放 */
-      for (const leaf of leaves) {
-        const view = /** @type {any} */ (leaf?.view);
-        if (view && typeof view.disposeCardPreview === 'function') {
-          view.disposeCardPreview();
-        }
-        if (view && typeof view.disposeCardExportModal === 'function') {
-          view.disposeCardExportModal();
-        }
-      }
-      /* eslint-enable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- reason: close the scoped disable block above */
-    } catch {
-      // 容错：工作区可能正在卸载或已清理
-    }
     console.debug('📝 Obsidian 发布助手已卸载');
   }
 }
@@ -780,9 +590,6 @@ AppleStylePlugin.AppleStyleSettingTab = AppleStyleSettingTab;
 AppleStylePlugin.createImageSwipeCalloutMarkdown = createImageSwipeCalloutMarkdown;
 AppleStylePlugin.getImageSwipeCommandCopy = getImageSwipeCommandCopy;
 AppleStylePlugin.stripMarkdownFrontmatter = stripMarkdownFrontmatter;
-AppleStylePlugin.describeWechatsyncConnectionState = describeWechatsyncConnectionState;
-AppleStylePlugin.renderWechatsyncConnectionStatusBar = renderWechatsyncConnectionStatusBar;
-AppleStylePlugin.formatWechatsyncCheckedAt = formatWechatsyncCheckedAt;
 
 export default AppleStylePlugin;
 export {
@@ -793,7 +600,4 @@ export {
   createImageSwipeCalloutMarkdown,
   getImageSwipeCommandCopy,
   stripMarkdownFrontmatter,
-  describeWechatsyncConnectionState,
-  renderWechatsyncConnectionStatusBar,
-  formatWechatsyncCheckedAt,
 };

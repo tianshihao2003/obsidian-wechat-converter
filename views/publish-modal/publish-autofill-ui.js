@@ -37,16 +37,6 @@ const AUTOFILL_HELP = {
     example: '---\ntitle: 文章标题\nexcerpt: 文章摘要\n---',
     summaryTitle: '查看如何用笔记属性自动填充标题和摘要',
   },
-  sticker: {
-    intro: '在笔记属性（frontmatter）中设置 title，发布时会自动填入贴图标题；手动修改后使用当前输入。',
-    example: '---\ntitle: 贴图标题\n---',
-    summaryTitle: '查看如何用笔记属性自动填充贴图标题',
-  },
-  card: {
-    intro: '在笔记属性（frontmatter）中设置标题和配文：标题用 title，配文优先 description，其次 excerpt；手动修改后使用当前输入。',
-    example: '---\ntitle: 卡片标题\ndescription: 卡片配文\nexcerpt: 备用配文\n---',
-    summaryTitle: '查看如何用笔记属性自动填充卡片标题和配文',
-  },
 };
 
 /**
@@ -120,7 +110,7 @@ export function createPublishAutofillSourceBadge(parentEl, options = {}) {
 /**
  * 创建一个轻量的自动填充说明入口；完整示例集中在这里，不散落到字段旁。
  * @param {any} parentEl
- * @param {{ mode?: 'article'|'sticker'|'card', hasFrontmatter?: boolean }} [options]
+ * @param {{ layoutMode?: string, mode?: 'article', hasFrontmatter?: boolean }} [options]
  */
 export function createPublishAutofillHelp(parentEl, options = {}) {
   const mode = options.mode || 'article';

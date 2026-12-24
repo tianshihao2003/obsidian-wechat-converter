@@ -1,88 +1,72 @@
 /*
 ## 核心功能
 
-覆盖设置页“关于”Tab 与赞助者名单的 Vitest 测试用例。
+覆盖设置页「关于」Tab 的渲染行为：插件名片、版本号动态读取、配置安全卡片与上游署名。
 
 ## 输入
 
-接收 mock 的 DOM 容器、Plugin 与 SettingTab 实例、以及 sponsors-data。
+接收被测 `renderAboutSettingsTab` 与轻量 DOM/插件替身。
 
 ## 输出
 
-输出自动化断言结果，保护关于页结构、版本号动态读取和赞助者鸣谢榜不回归。
+输出自动化断言结果，保护版本号动态读取、链接清单与配置恢复入口不回归。
 
 ## 定位
 
-位于 tests/，是设置界面的回归测试。
+位于 tests/，是设置页 UI 回归测试层。
 
 ## 依赖
 
-关键依赖：Vitest、`views/settings/about-tab.js`、`services/sponsors-data.js`。
+关键依赖：Vitest、被测的 about-tab 模块。
 
 ## 维护规则
 
-- 修改逻辑后同步更新本文件说明书。
-- 保证测试覆盖版本号动态读取、二维码展示与赞助鸣谢榜渲染。
+- 本 fork 已移除赞助、鸣谢榜与社群入口，测试同步收敛到实际渲染内容。
+- 修改 about-tab 渲染结构后同步更新本文件。
 */
 
 import { describe, it, expect, vi } from 'vitest';
 import { renderAboutSettingsTab } from '../views/settings/about-tab.js';
-import { SPONSORS } from '../services/sponsors-data.js';
 
-describe('Settings - About Tab & Sponsor Hall of Fame', () => {
-  it('SPONSORS data contains sponsor records including first sponsor and Tony', () => {
-    expect(SPONSORS.length).toBeGreaterThanOrEqual(2);
-    const first = SPONSORS[0];
-    expect(first.name).toBe('*哥');
-    expect(first.tag).toBe('首位支持者');
-    expect(first.message).toBe('公众号排版助手真不错');
-    expect(first.date).toBe('2026-09');
+/**
+ * @param {HTMLElement} el
+ * @returns {HTMLElement}
+ */
+function enhanceElement(el) {
+  el.empty = () => { el.innerHTML = ''; };
+  el.createDiv = (opts = {}) => {
+    const div = document.createElement('div');
+    if (opts.cls) div.className = opts.cls;
+    if (opts.text) div.textContent = opts.text;
+    el.appendChild(div);
+    return enhanceElement(div);
+  };
+  el.createEl = (tag, opts = {}) => {
+    const child = document.createElement(tag);
+    if (opts.cls) child.className = opts.cls;
+    if (opts.text) child.textContent = opts.text;
+    el.appendChild(child);
+    return enhanceElement(child);
+  };
+  el.createSpan = (opts = {}) => {
+    const span = document.createElement('span');
+    if (opts.cls) span.className = opts.cls;
+    if (opts.text) span.textContent = opts.text;
+    el.appendChild(span);
+    return enhanceElement(span);
+  };
+  return el;
+}
 
-    const tony = SPONSORS.find((s) => s.name === 'Tony');
-    expect(tony).toBeDefined();
-    expect(tony?.date).toBe('2026-09-08');
-  });
-
-  it('renders about tab with dynamic version and title', () => {
-    // 模拟 DOM 容器
-    const container = document.createElement('div');
-
-    // 模拟 Obsidian 宿主元素工厂方法
-    const enhanceElement = (el) => {
-      el.empty = () => { el.innerHTML = ''; };
-      el.createDiv = (opts = {}) => {
-        const div = document.createElement('div');
-        if (opts.cls) div.className = opts.cls;
-        if (opts.text) div.textContent = opts.text;
-        el.appendChild(div);
-        return enhanceElement(div);
-      };
-      el.createEl = (tag, opts = {}) => {
-        const child = document.createElement(tag);
-        if (opts.cls) child.className = opts.cls;
-        if (opts.text) child.textContent = opts.text;
-        el.appendChild(child);
-        return enhanceElement(child);
-      };
-      el.createSpan = (opts = {}) => {
-        const span = document.createElement('span');
-        if (opts.cls) span.className = opts.cls;
-        if (opts.text) span.textContent = opts.text;
-        el.appendChild(span);
-        return enhanceElement(span);
-      };
-      return el;
-    };
-
-    const containerEl = enhanceElement(container);
+describe('Settings - About Tab', () => {
+  it('renders about tab with dynamic version, links and backup card', () => {
+    const containerEl = enhanceElement(document.createElement('div'));
 
     const mockTabInstance = {
       app: {
         vault: {
           configDir: '.config/obsidian',
-          adapter: {
-            getResourcePath: vi.fn((p) => `app://local/${p}`),
-          },
+          adapter: { getResourcePath: vi.fn((p) => `app://local/${p}`) },
         },
       },
       plugin: {
@@ -96,13 +80,7 @@ describe('Settings - About Tab & Sponsor Hall of Fame', () => {
 
     renderAboutSettingsTab(mockTabInstance, containerEl);
 
-    // 检查赞助二维码图片直接使用内置可靠的 Base64 Data URL
-    const qrImgs = containerEl.querySelectorAll('.apple-settings-sponsor-qr-img');
-    expect(qrImgs.length).toBe(2);
-    expect(qrImgs[0].src).toContain('data:image/webp;base64,');
-    expect(qrImgs[1].src).toContain('data:image/webp;base64,');
-
-    // 检查标题与版本徽章
+    // 标题与版本徽章：版本号必须来自 manifest
     const titleEl = containerEl.querySelector('.apple-settings-about-title');
     expect(titleEl).not.toBeNull();
     expect(titleEl?.textContent).toBe('Obsidian 发布助手');
@@ -113,50 +91,25 @@ describe('Settings - About Tab & Sponsor Hall of Fame', () => {
     const taglineEl = containerEl.querySelector('.apple-settings-about-tagline');
     expect(taglineEl?.textContent).toContain('Dumpling WeChat Converter');
 
-    // 检查是否有 5 个快捷操作链接（含检查更新）
+    // 快捷链接：GitHub / 文档 / 反馈（浏览器扩展入口已摘除）
     const actionLinks = containerEl.querySelectorAll('.apple-settings-about-link');
-    expect(actionLinks.length).toBe(5);
+    expect(actionLinks.length).toBe(3);
 
-    // 检查赞助二维码卡片（微信 + 支付宝）
-    const sponsorCards = containerEl.querySelectorAll('.apple-settings-sponsor-card');
-    expect(sponsorCards.length).toBe(2);
-
-    // 检查赞助鸣谢榜
-    const fameItems = containerEl.querySelectorAll('.apple-settings-fame-item');
-    expect(fameItems.length).toBe(4);
-
-    const names = Array.from(containerEl.querySelectorAll('.apple-settings-fame-item-name')).map(
-      (el) => el.textContent,
-    );
-    expect(names).toEqual(['*哥', 'Tony', '林大豆豆', '杭小宝']);
-
-    const messages = Array.from(
-      containerEl.querySelectorAll('.apple-settings-fame-item-message'),
-    ).map((el) => el.textContent);
-    expect(messages).toContain('“公众号排版助手真不错”');
-    expect(messages).toContain('“真方便呀”');
-    expect(messages).toContain('“生命不息，折腾不止”');
-    expect(messages).toContain('“终于有 Markdown 编辑同步了，加油！”');
-
-    // 检查配置安全与受控快照模块
+    // 配置安全与受控快照模块
     const backupCard = containerEl.querySelector('.apple-settings-backup-card');
     expect(backupCard).not.toBeNull();
     expect(backupCard?.textContent).toContain('受控快照');
     expect(backupCard?.textContent).toContain('从 .bak 快照恢复配置');
 
-    // 检查 Obsidian 与 AI 交流社群模块
-    const communityCard = containerEl.querySelector('.apple-settings-community-card');
-    expect(communityCard).not.toBeNull();
-    expect(communityCard?.textContent).toContain('linauwawa');
-    expect(communityCard?.textContent).toContain('400 人');
-    expect(communityCard?.textContent).toContain('Obsidian 与 AI');
-    expect(communityCard?.textContent).toContain('OB 入群');
+    // 上游署名与许可
+    const authorCards = containerEl.querySelectorAll('.apple-settings-author-card');
+    expect(authorCards.length).toBe(1);
+    expect(authorCards[0].textContent).toContain('MIT License');
+    expect(authorCards[0].textContent).toContain('DavidLam');
 
-    const authorQrImg = containerEl.querySelector('.apple-settings-community-qr-img');
-    expect(authorQrImg).not.toBeNull();
-    expect(authorQrImg?.src).toContain('data:image/webp;base64,');
-
-    const copyBtn = containerEl.querySelector('.apple-settings-community-copy-btn');
-    expect(copyBtn?.textContent).toBe('复制微信号');
+    // 赞助、鸣谢榜与社群模块已移除
+    expect(containerEl.querySelector('.apple-settings-sponsor-card')).toBeNull();
+    expect(containerEl.querySelector('.apple-settings-fame-item')).toBeNull();
+    expect(containerEl.querySelector('.apple-settings-community-card')).toBeNull();
   });
 });

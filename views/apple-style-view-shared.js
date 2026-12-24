@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`../services/render-pipeline.js`、`../services/dependency-loader.js`、`../services/markdown-source.js`、`../services/path-utils.js`、`../services/obsidian-triplet-renderer.js`、`../services/native-renderer.js`、`../services/rendered-mermaid.js`、`../services/ai-layout.js`。
+关键依赖：`../services/render-pipeline.js`、`../services/dependency-loader.js`、`../services/markdown-source.js`、`../services/path-utils.js`、`../services/obsidian-triplet-renderer.js`、`../services/native-renderer.js`、`../services/rendered-mermaid.js`、`../services/wechat-sync.js`。
 
 ## 维护规则
 
@@ -54,53 +54,8 @@ export {
   renderMermaidCodeBlocks,
 } from '../services/rendered-mermaid.js';
 export {
-  AI_LAYOUT_SCHEMA_VERSION,
-  AI_LAYOUT_SELECTION_AUTO,
-  AI_PROVIDER_KINDS,
-  createDefaultAiSettings,
-  normalizeAiSettings,
-  normalizeAiProvider,
-  getAiProviderIssues,
-  isAiProviderRunnable,
-  summarizeAiProviderIssues,
-  getLayoutFamilyList,
-  getLayoutFamilyById,
-  getColorPaletteList,
-  getColorPaletteById,
-  resolveColorPaletteForRender,
-  normalizeHexColor,
-  normalizeLayoutSelection,
-  getArticleLayoutSelectionState,
-  resolveAiProvider,
-  resolveImageAiProvider,
-  listTextAiProviders,
-  listImageAiProviders,
-  DEFAULT_IMAGE_MODELS,
-  COMMON_AI_PRESETS,
-  deriveArticleLayoutStateForSelection,
-  normalizeArticleLayoutState,
-  normalizeArticleLayoutCacheEntry,
-  extractImageRefsFromHtml,
-  extractRenderedSectionFragments,
-  generateArticleLayout,
-  renderArticleLayoutHtml,
-  testAiProviderConnection,
-} from '../services/ai-layout.js';
-export {
   createWechatSyncService,
 } from '../services/wechat-sync.js';
-export {
-  createWechatSyncBridgeService,
-  isUnsupportedBridgeMethodError as isWechatSyncUnsupportedMethodError,
-} from '../services/wechatsync-bridge.js';
-export {
-  getMultiPlatformResultSummary,
-  getWechatSyncResultError,
-  getWechatSyncResultPlatformId,
-  getWechatSyncResultUrl,
-  normalizeWechatsyncPlatform,
-  sortWechatsyncPlatformItemsForDisplay,
-} from '../services/wechatsync-results.js';
 export {
   resolveSyncAccount,
   toSyncFriendlyMessage,
@@ -140,43 +95,8 @@ export {
   setElementHtml,
 } from '../services/dom-utils.js';
 export {
-  createDefaultMultiPlatformSyncSettings,
-  parseWechatsyncPlatformIds,
-  hasWechatSyncCapability,
-  normalizeMultiPlatformSyncSettings,
-  applyClientRegistryToMultiPlatformSettings,
-  applyWechatSyncClientRegistryUpdate,
-  applyWechatSyncPairingRegistryUpdate,
-  getAvailableWechatsyncPlatforms,
-} from '../services/wechatsync-settings.js';
-export {
-  formatWechatsyncCheckedAt,
-  describeWechatsyncConnectionState,
-  renderWechatsyncConnectionStatusBar,
-} from './connection-status-bar.js';
-export {
-  renderMultiPlatformSettingsTab,
-} from './settings/multi-platform-tab.js';
-export {
-  showMultiPlatformPublishModal,
-} from './publish-modal/multi-platform.js';
-export {
-  renderFeishuSettingsTab,
-} from './settings/feishu-tab.js';
-export {
-  renderAiSettingsTab,
-} from './settings/ai-tab.js';
-export {
   renderAboutSettingsTab,
 } from './settings/about-tab.js';
-export {
-  renderFeishuPublishTab,
-} from './publish-modal/feishu.js';
-export {
-  createDefaultFeishuSyncSettings,
-  normalizeFeishuSyncSettings,
-  updateFeishuHistoryPath,
-} from '../services/feishu-settings.js';
 export {
   WechatAPI,
 } from '../services/wechat-api.js';
@@ -229,14 +149,6 @@ export {
   parseJsonRecord,
 } from '../services/record-utils.js';
 export {
-  toAiLayoutState,
-  toAiLayoutJson,
-  toAiLayoutBlock,
-  toAiLayoutGenerationMeta,
-  toAiLayoutSelection,
-  toAiLayoutFamilyStates,
-} from '../services/ai-layout-records.js';
-export {
   normalizeRequestUrlResponse,
   getResponseJsonRecord,
   getProxyErrorMessage,
@@ -266,14 +178,8 @@ export {
   APPLE_STYLE_VIEW_TITLE,
   PLACEHOLDER_ICON_DATA_URL,
   GITHUB_REPOSITORY_URL,
-  OBSIDIAN_PUBLISHER_PRO_URL,
-  OBSIDIAN_PUBLISHER_GUIDE_URL,
-  OBSIDIAN_PUBLISHER_EXTENSION_GUIDE_URL,
-  OBSIDIAN_PUBLISHER_BRIDGE_GUIDE_URL,
   WECHAT_IP_WHITELIST_GUIDE_URL,
-  MULTI_PLATFORM_TAB_LABEL,
   MAX_ACCOUNTS,
-  AI_LAYOUT_SOURCE_SWITCH_STALE_SUPPRESS_MS,
   DEFAULT_WECHAT_ACCOUNT_PUBLISH_OPTIONS,
 } from './shared/view-constants.js';
 export {

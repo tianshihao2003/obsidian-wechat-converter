@@ -9,8 +9,8 @@
 
 ## 输出
 
-输出 `createDefaultSettings`、`normalizeLoadedSettings`（含图片卡片全局默认 `cardDefaults`
-与文章图片边框开关的归一化、迁移标记），供入口、设置页和同步服务共享。
+输出 `createDefaultSettings`、`normalizeLoadedSettings`（含文章图片边框开关的归一化、迁移标记），
+供入口、设置页和同步服务共享。
 
 ## 定位
 
@@ -18,7 +18,7 @@
 
 ## 依赖
 
-关键依赖：`./path-utils.js`、`./wechatsync-settings.js`、`./feishu-settings.js`、`./wechat-draft-cache.js`、`./ai-layout.js`、`./card-settings-model.js`（卡片默认排版归一化）、`./card-export-paths.js`（默认导出根目录）。
+关键依赖：`./path-utils.js`、`./wechat-draft-cache.js`、`./theme-token-validator.js`、`./heading-style-renderer.js`、`./image-border-settings.js`。
 
 ## 维护规则
 
@@ -27,24 +27,10 @@
 */
 
 import { normalizeVaultPath } from './path-utils.js';
-import { DEFAULT_EXPORT_ROOT } from './card-export-paths.js';
-import { DEFAULT_CARD_LAYOUT_SETTINGS, normalizeCardLayoutSettings } from './card-settings-model.js';
-import {
-  createDefaultMultiPlatformSyncSettings,
-  normalizeMultiPlatformSyncSettings,
-} from './wechatsync-settings.js';
-import {
-  createDefaultFeishuSyncSettings,
-  normalizeFeishuSyncSettings,
-} from './feishu-settings.js';
 import {
   createEmptyDraftCache,
   normalizeDraftCache,
 } from './wechat-draft-cache.js';
-import {
-  createDefaultAiSettings,
-  normalizeAiSettings,
-} from './ai-layout.js';
 import { normalizeCustomThemesList } from './theme-token-validator.js';
 import { VALID_HEADING_STYLES } from './heading-style-renderer.js';
 import {
@@ -80,34 +66,6 @@ function normalizeSpacingValue(value, min, max) {
 
 function generateFallbackId() {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
-}
-
-/**
- * 图片卡片全局默认（C02）：排版八项（含 C01③ 封面/页码/水印）+ 导出根目录。
- * 会话创建时读取一次；会话内调整不写回；设置页修改只影响之后新建的会话与导出。
- * @typedef {{ themeId: string, ratioId: string, fontSize: number, lineHeight: number, pagePadding: number, coverEnabled: boolean, pageNumberEnabled: boolean, watermarkText: string, exportRoot: string }} CardGlobalDefaults
- * @returns {CardGlobalDefaults}
- */
-export function createDefaultCardSettings() {
-  return {
-    ...DEFAULT_CARD_LAYOUT_SETTINGS,
-    exportRoot: DEFAULT_EXPORT_ROOT,
-  };
-}
-
-/**
- * 归一化图片卡片全局默认：排版项委托 normalizeCardLayoutSettings（非法枚举回落、
- * 数值钳制）；exportRoot 做 vault 相对路径归一化，空值回落默认根目录。
- * 深度校验（保留目录/绝对路径拒绝）不在本层——导出执行时由路径安全层把守。
- * @param {unknown} value
- * @returns {CardGlobalDefaults}
- */
-function normalizeCardGlobalDefaults(value) {
-  const src = isRecord(value) ? value : {};
-  const layout = normalizeCardLayoutSettings(src, DEFAULT_CARD_LAYOUT_SETTINGS);
-  const exportRoot = normalizeVaultPath(typeof src.exportRoot === 'string' ? src.exportRoot : '')
-    || DEFAULT_EXPORT_ROOT;
-  return { ...layout, exportRoot };
 }
 
 /** @returns {PluginSettingsLike} */
@@ -160,16 +118,8 @@ export function createDefaultSettings() {
     headingStyle: 'default',
     // 动态 Frontmatter 变量插值（Phase 3，默认开启）
     enableFrontmatterInterpolation: true,
-    multiPlatformSync: createDefaultMultiPlatformSyncSettings(),
-    feishuSync: createDefaultFeishuSyncSettings(),
     wechatAppId: '',
     wechatAppSecret: '',
-    ai: createDefaultAiSettings(),
-    unsplashAccessKey: '',
-    // 图片卡片全局默认（C02）：新会话/新导出的初值，会话内调整不写回
-    cardDefaults: createDefaultCardSettings(),
-    // 已关闭的活动通知 ID 列表
-    dismissedPromoIds: [],
   };
 }
 
@@ -194,29 +144,10 @@ export function normalizeLoadedSettings(loadedData, options = {}) {
     }
   }
 
-  settings.multiPlatformSync = normalizeMultiPlatformSyncSettings(settings.multiPlatformSync);
-  settings.feishuSync = normalizeFeishuSyncSettings(settings.feishuSync);
-
   const normalizedDraftCache = normalizeDraftCache(settings.draftCache);
   settings.draftCache = normalizedDraftCache.cache;
   if (normalizedDraftCache.changed) {
     didMigrate = true;
-  }
-
-  const rawAiSettings = data.ai;
-  settings.ai = normalizeAiSettings(rawAiSettings || settings.ai || {});
-  if (rawAiSettings !== undefined) {
-    const normalizedRawAi = normalizeAiSettings(toRecord(rawAiSettings));
-    if (JSON.stringify(normalizedRawAi) !== JSON.stringify(rawAiSettings)) {
-      didMigrate = true;
-    }
-  }
-
-  if (!Array.isArray(settings.dismissedPromoIds)) {
-    settings.dismissedPromoIds = [];
-    if (data.dismissedPromoIds !== undefined) {
-      didMigrate = true;
-    }
   }
 
   if (!Array.isArray(settings.wechatAccounts)) {
@@ -314,37 +245,6 @@ export function normalizeLoadedSettings(loadedData, options = {}) {
     didMigrate = true;
   }
   settings.imageBorderEnabled = normalizedImageBorderEnabled;
-
-  // Unsplash Access Key：去除多余空白字符
-  const rawUnsplashKey = settings.unsplashAccessKey;
-  const normalizedUnsplashKey = typeof rawUnsplashKey === 'string' ? rawUnsplashKey.trim() : '';
-  if (settings.unsplashAccessKey !== normalizedUnsplashKey) {
-    settings.unsplashAccessKey = normalizedUnsplashKey;
-    didMigrate = true;
-  }
-
-  // 图片卡片全局默认（C02）：非法枚举/越界/非对象 → 回落钳制；不影响其他键
-  const rawCardDefaults = data.cardDefaults;
-  settings.cardDefaults = normalizeCardGlobalDefaults(rawCardDefaults ?? settings.cardDefaults);
-  if (rawCardDefaults !== undefined) {
-    const normalizedRawCard = normalizeCardGlobalDefaults(rawCardDefaults);
-    if (JSON.stringify(normalizedRawCard) !== JSON.stringify(rawCardDefaults)) {
-      didMigrate = true;
-    }
-  }
-
-  // C01③ 遗留迁移（一次性）：封面默认由「关闭」改为「开启」。旧版本的封面默认没有任何全局
-  // 配置入口（当时「卡片」页签不含该项、侧栏开关只写会话态），所以 data.json 里的
-  // coverEnabled:false 只可能来自旧默认值，翻正不会覆盖用户真实选择。
-  // 标记只为「不重复翻正」而存在：只有在真的翻正时才触发写盘（避免无谓的 save 副作用）；
-  // 未翻正时标记留在内存里，会随用户后续任意一次保存落库。
-  if (settings.cardCoverDefaultMigrated !== true) {
-    if (settings.cardDefaults.coverEnabled === false) {
-      settings.cardDefaults.coverEnabled = true;
-      didMigrate = true;
-    }
-    settings.cardCoverDefaultMigrated = true;
-  }
 
   const deprecatedRenderKeys = [
     'useTripletPipeline',

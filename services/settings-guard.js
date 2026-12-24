@@ -1,7 +1,8 @@
 /*
 ## 核心功能
 
-提供设置持久化安全守卫，包含敏感凭据指纹提取、结构化深对比与实体级凭据降级安全检查。
+提供设置持久化安全守卫，包含微信公众号敏感凭据指纹提取、结构化深对比与实体级凭据降级安全检查。
+本 fork 只保留公众号账号这一实体，AI Provider、飞书与多平台 Bridge 的凭据检查已随功能移除。
 
 ## 输入
 
@@ -71,11 +72,7 @@ export function canonicalJsonEqual(a, b) {
  */
 export function extractSecrets(settings) {
   const safe = isRecord(settings) ? settings : {};
-  const ai = isRecord(safe.ai) ? safe.ai : {};
-  const providers = Array.isArray(ai.providers) ? ai.providers : [];
   const accounts = Array.isArray(safe.wechatAccounts) ? safe.wechatAccounts : [];
-  const feishu = isRecord(safe.feishuSync) ? safe.feishuSync : {};
-  const bridge = isRecord(safe.multiPlatformSync) ? safe.multiPlatformSync : {};
 
   return {
     wechatSecrets: accounts.map((raw) => {
@@ -91,21 +88,6 @@ export function extractSecrets(settings) {
       appId: String(safe['wechatAppId'] || '').trim(),
       appSecret: String(safe['wechatAppSecret'] || '').trim(),
     },
-    aiKeys: providers.map((raw) => {
-      const p = isRecord(raw) ? raw : {};
-      return {
-        id: String(p['id'] || ''),
-        name: String(p['name'] || p['id'] || ''),
-        key: String(p['apiKey'] || '').trim(),
-      };
-    }),
-    feishu: {
-      appId: String(feishu['appId'] || '').trim(),
-      appSecret: String(feishu['appSecret'] || '').trim(),
-      folderToken: String(feishu['folderToken'] || '').trim(),
-    },
-    feishuSecret: String(feishu['appSecret'] || '').trim(),
-    bridgeToken: String(bridge['token'] || '').trim(),
   };
 }
 
@@ -166,55 +148,7 @@ export function checkCredentialDowngrade(diskSettings, draftSettings, intent = {
     }
   }
 
-  // 2. AI 提供商检查
-  for (const diskP of disk.aiKeys) {
-    if (!diskP.key) continue;
-    const draftP = draft.aiKeys.find((p) => p.id === diskP.id);
-    const isExplicitDelete =
-      intent.action === 'delete_ai_provider' &&
-      intent.entityType === 'ai_provider' &&
-      intent.targetId === diskP.id;
-    const isExplicitClear =
-      intent.action === 'clear_credential' &&
-      intent.entityType === 'ai_provider' &&
-      intent.targetId === diskP.id &&
-      intent.fieldPath === 'apiKey';
-
-    if (!draftP && !isExplicitDelete) {
-      return { isDowngrade: true, reason: `AI 提供商 [${diskP.name}] 被意外删除` };
-    }
-    if (draftP && !draftP.key && !isExplicitClear && !isExplicitDelete) {
-      return { isDowngrade: true, reason: `AI 提供商 [${diskP.name}] 的 API Key 被意外清空` };
-    }
-  }
-
-  // 3. 飞书凭据检查
-  const isFeishuClearSecret =
-    intent.action === 'clear_credential' &&
-    intent.entityType === 'feishu' &&
-    (intent.targetId === 'primary' || !intent.targetId) &&
-    intent.fieldPath === 'appSecret';
-  if (disk.feishu.appSecret && !draft.feishu.appSecret && !isFeishuClearSecret) {
-    return { isDowngrade: true, reason: '飞书应用密钥被意外清空' };
-  }
-  const isFeishuClearAppId =
-    intent.action === 'clear_credential' &&
-    intent.entityType === 'feishu' &&
-    (intent.targetId === 'primary' || !intent.targetId) &&
-    intent.fieldPath === 'appId';
-  if (disk.feishu.appId && !draft.feishu.appId && !isFeishuClearAppId) {
-    return { isDowngrade: true, reason: '飞书应用 ID 被意外清空' };
-  }
-
-  // 4. Bridge Token 检查
-  const isBridgeClear =
-    intent.action === 'clear_credential' &&
-    intent.entityType === 'bridge' &&
-    (intent.targetId === 'primary' || !intent.targetId) &&
-    intent.fieldPath === 'token';
-  if (disk.bridgeToken && !draft.bridgeToken && !isBridgeClear) {
-    return { isDowngrade: true, reason: '多平台连接 Token 被意外清空' };
-  }
+  // 2. 旧版根字段迁移保护已在 1.1 覆盖；本 fork 只保留微信公众号凭据这一实体。
 
   return { isDowngrade: false };
 }

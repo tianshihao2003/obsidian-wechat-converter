@@ -29,89 +29,14 @@
  */
 
 interface AppleStyleViewContract {
-    /**
-     * @param {AiLayoutStateLike | null} state
-     * @returns {string}
-     */
-    buildAiLayoutDebugJson(state: AiLayoutStateLike | null): string;
-    /**
-     * @param {{ state: AiLayoutStateLike | null, providerLabel?: string, modelLabel?: string, isStale?: boolean }} options
-     * @returns {string}
-     */
-    buildAiLayoutErrorDetails({ state, providerLabel, modelLabel, isStale }: {
-        state: AiLayoutStateLike | null;
-        providerLabel?: string;
-        modelLabel?: string;
-        isStale?: boolean;
-    }): string;
-    /**
-     * @param {{ mode?: string, state: AiLayoutStateLike | null, providerLabel?: string, modelLabel?: string, isStale?: boolean, sourcePath?: string }} options
-     * @returns {string}
-     */
-    buildAiLayoutDebugSnapshot({ mode, state, providerLabel, modelLabel, isStale, sourcePath }: {
-        mode?: string;
-        state: AiLayoutStateLike | null;
-        providerLabel?: string;
-        modelLabel?: string;
-        isStale?: boolean;
-        sourcePath?: string;
-    }): string;
-    truncateAiPromptMarkdown(markdown: unknown, maxLength?: number): string;
-    /**
-     * @param {{ state: AiLayoutStateLike | null, context: AiLayoutContextLike, providerLabel?: string, modelLabel?: string, isStale?: boolean }} options
-     * @returns {string}
-     */
-    buildAiLayoutPromptContext({ state, context, providerLabel, modelLabel, isStale }: {
-        state: AiLayoutStateLike | null;
-        context: AiLayoutContextLike;
-        providerLabel?: string;
-        modelLabel?: string;
-        isStale?: boolean;
-    }): string;
-    /**
-     * @param {string} text
-     * @returns {Promise<boolean>}
-     */
-    copyPlainTextSnapshot(text: string): Promise<boolean>;
-    copyAiLayoutDebugSnapshot(): Promise<void>;
-    copyAiLayoutPromptContext(): Promise<void>;
-    /**
-     * @param {{ state: AiLayoutStateLike | null, providerLabel?: string, modelLabel?: string, isStale?: boolean }} options
-     */
-    refreshAiLayoutDebugPanel({ state, providerLabel, modelLabel, isStale }: {
-        state: AiLayoutStateLike | null;
-        providerLabel?: string;
-        modelLabel?: string;
-        isStale?: boolean;
-    }): void;
-    refreshAiLayoutPanel(): void;
-    ensureCurrentArticleContext(): Promise<{
-        markdown: string;
-        sourcePath: string;
-        sourceHash: string;
-        title: string;
-    }>;
-    generateAiLayoutForCurrentArticle({ applyAfterGenerate }?: {
-        applyAfterGenerate?: boolean;
-    }): Promise<void>;
-    /**
-     * @param {{ stateOverride?: AiLayoutStateLike | null, allowStale?: boolean }} [options]
-     */
-    applyAiLayoutToPreview({ stateOverride, allowStale }?: {
-        stateOverride?: AiLayoutStateLike | null;
-        allowStale?: boolean;
-    }): void;
     resolveArticleHtmlSource(options?: {
-        target?: "wechat-copy" | "wechat-draft" | "multi-platform";
+        target?: "wechat-copy" | "wechat-draft";
     }): {
         html: string;
-        layoutMode: "native" | "ai";
-        sourceKind: "base" | "ai-export";
+        sourceKind: "base";
     } | null;
     getCurrentExportHtml(): string | null;
-    restoreBasePreview(): Promise<void>;
     refreshCustomCssPreview(): Promise<boolean>;
-    syncPreviewPresentationMode(): void;
     /**
      * @returns {boolean}
      */
@@ -124,8 +49,6 @@ interface AppleStyleViewContract {
     openExternalUrl(url: string, options?: {
         allowExtensionUrls?: boolean;
     }): boolean;
-    openPublisherProPage(): boolean;
-    openPublisherGuidePage(section?: string): boolean;
     showAccountSetupEmptyState(): void;
     /**
      * @param {string} message
@@ -147,23 +70,6 @@ interface AppleStyleViewContract {
         mode?: string;
         mobileSync?: boolean;
     }): void;
-    /**
-     * @param {ModalLike} modal
-     * @param {string} [activeMode]
-     * @param {{ includeOtherTabs?: boolean }} [options]
-     * @returns {{
-     *   wechatTab: ObsidianElementLike,
-     *   multiPlatformTab?: ObsidianElementLike,
-     *   feishuTab?: ObsidianElementLike
-     * }}
-     */
-    createPublishModeTabs(modal: ModalLike, activeMode?: string, options?: {
-        includeOtherTabs?: boolean;
-    }): {
-        wechatTab: ObsidianElementLike;
-        multiPlatformTab?: ObsidianElementLike;
-        feishuTab?: ObsidianElementLike;
-    };
     /**
      * @param {SyncModalOptionsLike} [options]
      */
@@ -199,62 +105,9 @@ interface AppleStyleViewContract {
         options?: { title?: string; confirmText?: string }
     ): Promise<void>;
     /**
-     * @param {unknown} syncId
-     * @returns {Promise<boolean>}
-     */
-    openWechatsyncTask(syncId: unknown): Promise<boolean>;
-    /**
-     * @param {WechatSyncBridgeServiceLike} bridge
-     * @param {unknown} syncId
-     * @returns {Promise<WechatsyncTaskSnapshotLike | null>}
-     */
-    getWechatsyncTaskSnapshot(bridge: WechatSyncBridgeServiceLike, syncId: unknown): Promise<WechatsyncTaskSnapshotLike | null>;
-    /**
-     * @param {{ syncId?: string, title?: string, platforms?: unknown[], task?: WechatsyncTaskSnapshotLike | null, usedFallbackSend?: boolean, quotaResult?: WechatsyncQuotaResultLike | null }} [options]
-     */
-    showWechatsyncEnqueueAcceptedModal({ syncId, title, platforms, task, usedFallbackSend, quotaResult, }?: {
-        syncId?: string;
-        title?: string;
-        platforms?: unknown[];
-        task?: WechatsyncTaskSnapshotLike | null;
-        usedFallbackSend?: boolean;
-        quotaResult?: WechatsyncQuotaResultLike | null;
-    }): void;
-    /**
-     * @param {{ quotaResult?: WechatsyncQuotaResultLike, requestedPlatformIds?: unknown[] }} [options]
-     */
-    showMultiPlatformQuotaBlockedModal({ quotaResult, requestedPlatformIds }?: {
-        quotaResult?: WechatsyncQuotaResultLike;
-        requestedPlatformIds?: unknown[];
-    }): void;
-    /**
-     * @param {{ results?: WechatsyncPlatformResultLike[], requestedPlatformIds?: unknown[], fatalError?: ReadableErrorLike | null }} [options]
-     */
-    showMultiPlatformSyncResultModal({ results, requestedPlatformIds, fatalError }?: {
-        results?: WechatsyncPlatformResultLike[];
-        requestedPlatformIds?: unknown[];
-        fatalError?: ReadableErrorLike | null;
-    }): void;
-    /**
-     * @param {Record<string, unknown>} [options]
-     * @returns {Promise<unknown>}
-     */
-    showMultiPlatformSyncModal(options?: Record<string, unknown>): Promise<unknown>;
-    /**
-     * @param {{ modal?: ModalLike }} [options]
-     */
-    showFeishuSyncModal(options?: {
-        modal?: ModalLike;
-    }): void;
-    /**
      * 处理同步到微信逻辑
      */
     onSyncToWechat(): Promise<void>;
-    /**
-     * 处理微信贴图（newspic）草稿发布逻辑
-     * @param {WechatAccountLike} account
-     */
-    onSyncStickerToWechat(account: WechatAccountLike): Promise<void>;
     /**
      * @param {string} src
      * @returns {unknown}
@@ -375,7 +228,7 @@ interface AppleStyleViewContract {
     renderMarkdownForPreview(markdown: string, sourcePath: string): Promise<string>;
     deriveNativePreviewHtml(html: string): Promise<string>;
     applyCustomCss(html: string, options?: {
-        target?: "preview" | "wechat-copy" | "wechat-draft" | "multi-platform";
+        target?: "preview" | "wechat-copy" | "wechat-draft";
         layoutMode?: "native" | "ai";
     }): Promise<string>;
     /**
@@ -465,33 +318,6 @@ interface AppleStyleViewContract {
         layoutMode?: "native" | "ai";
     }): Promise<string>;
     /**
-     * @param {string} html
-     * @param {{ stripEngagementCard?: boolean; stripImageCaption?: boolean }} [options]
-     * @returns {Promise<string>}
-     */
-    prepareHtmlForWechatsyncArticle(html: string, options?: { stripEngagementCard?: boolean; stripImageCaption?: boolean }): Promise<string>;
-    /**
-     * @param {string} html
-     * @param {unknown[]} [assets]
-     * @param {{ stripEngagementCard?: boolean; stripImageCaption?: boolean }} [options]
-     * @returns {Promise<string>}
-     */
-    prepareHtmlForWechatsyncArticleViaBridge(html: string, assets?: unknown[], options?: { stripEngagementCard?: boolean; stripImageCaption?: boolean }): Promise<string>;
-    /**
-     * @param {WechatsyncAssetLike | null | undefined} asset
-     * @returns {Promise<string>}
-     */
-    generateCoverThumbnailFromAsset(asset: WechatsyncAssetLike | null | undefined): Promise<string>;
-    /**
-     * @param {Element | null | undefined} block
-     * @returns {string}
-     */
-    extractCodeTextForWechatsync(block: Element | null | undefined): string;
-    /**
-     * @param {Element | null} root
-     */
-    transformCodeBlocksForWechatsync(root: Element | null): void;
-    /**
      * @param {Element | null} root
      */
     transformCodeBlocksForClipboard(root: Element | null): void;
@@ -523,6 +349,12 @@ interface AppleStyleViewContract {
      */
     blobToJpegDataUrl(blob: Blob): Promise<string>;
     onClose(): Promise<void>;
+    /** 文章模式操作按钮显隐（单一事实来源）。 */
+    applyModeActionVisibility(): void;
+    /** 设置按钮 tooltip/aria-label。 */
+    updateSettingsButtonLabel(): void;
+    /** 发布按钮 tooltip/aria-label。 */
+    updatePublishButtonLabel(): void;
     /**
      * 简单的字符串哈希函数 (DJB2算法)
      * @param {string} str
@@ -544,7 +376,6 @@ interface AppleStyleSettingTabContract extends SettingTabBaseLike {
      * @returns {boolean}
      */
     isAbsolutePathLike(vaultPath: string): boolean;
-    refreshOpenConverterAiState(): void;
     /** 宿主入口覆写：转交给 settingsTabShellMethods.renderSettingsContent 渲染自定义多 Tab 页 */
     display(): void;
     /**
@@ -575,22 +406,6 @@ interface AppleStyleSettingTabContract extends SettingTabBaseLike {
     renderFrontmatterInterpolationSection(containerEl: ObsidianElementLike): void;
     renderCustomCssSection(containerEl: ObsidianElementLike): void;
     _activeSettingsTab: string;
-    /**
-     * @param {ObsidianElementLike} containerEl
-     */
-    renderAiSettingsSection(containerEl: ObsidianElementLike): void;
-    /**
-     * Obsidian 1.13+ 兼容别名（与 renderAiSettingsSection 同实现）
-     * @param {ObsidianElementLike} containerEl
-     */
-    renderAiSettingsTab(containerEl: ObsidianElementLike): void;
-    /**
-     * 显示添加/编辑账号的模态框
-     */
-    /**
-     * @param {AiProviderLike | null} provider
-     */
-    showEditAiProviderModal(provider: AiProviderLike | null): void;
     /**
      * 显示添加/编辑账号的模态框
      */

@@ -132,7 +132,7 @@ describe('AppleStyleView - sync modal mobile UI', () => {
     expect(syncBtn.textContent).toBe('请先设置封面');
   });
 
-  it('should keep all three publish tabs in article mode', () => {
+  it('should not render removed multi-platform or Feishu tabs in the WeChat modal', () => {
     view.getFrontmatterPublishMeta = vi.fn(() => ({
       excerpt: '',
       coverSrc: 'data:image/png;base64,abc',
@@ -142,13 +142,8 @@ describe('AppleStyleView - sync modal mobile UI', () => {
     view.showSyncModal();
 
     const modal = getLastModal();
-    const tabs = Array.from(modal.contentEl.querySelectorAll('.wechat-publish-mode-tab'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      '微信草稿箱',
-      '多平台发布',
-      '飞书云文档',
-    ]);
-    expect(tabs[0].classList.contains('is-active')).toBe(true);
+    expect(modal.contentEl.querySelector('.wechat-publish-mode-tab')).toBeNull();
+    expect(modal.titleEl.textContent).toBe('发布到公众号');
   });
 
   it('should show frontmatter autofill sources and mark manual edits', () => {
@@ -209,17 +204,13 @@ describe('AppleStyleView - sync modal mobile UI', () => {
     }
   });
 
-  it('should route card mode to the card publish modal before the missing render guard', () => {
-    view.previewMode = 'card';
+  it('should block the modal with the missing render notice when no article HTML exists', () => {
     view.currentHtml = null;
     view.getMissingRenderNotice = vi.fn(() => '缺少渲染结果');
-    view.showCardPublishModal = vi.fn(() => 'card-publish-opened');
 
-    const result = view.showSyncModal();
+    view.showSyncModal();
 
-    expect(result).toBe('card-publish-opened');
-    expect(view.showCardPublishModal).toHaveBeenCalledTimes(1);
-    expect(view.getMissingRenderNotice).not.toHaveBeenCalled();
+    expect(view.getMissingRenderNotice).toHaveBeenCalledTimes(1);
   });
 
   it('should keep advanced options collapsed on mobile when cover exists', () => {

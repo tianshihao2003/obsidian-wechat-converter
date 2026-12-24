@@ -17,7 +17,7 @@
 
 ## 依赖
 
-依赖 `AppleStyleViewContract`、`AppleStyleSettingTabContract` 和 `services/wechat-api.js` 的类型。
+依赖 `AppleStyleViewContract` 与 `AppleStyleSettingTabContract` 的类型。
 
 ## 维护规则
 
@@ -30,302 +30,118 @@
 
 type WechatApiContract = InstanceType<typeof import('./services/wechat-api.js').WechatAPI>;
 
-type AiLayoutDebugMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'buildAiLayoutDebugJson'
-    | 'buildAiLayoutErrorDetails'
-    | 'buildAiLayoutDebugSnapshot'
-    | 'truncateAiPromptMarkdown'
-    | 'buildAiLayoutPromptContext'
-    | 'copyPlainTextSnapshot'
-    | 'copyAiLayoutDebugSnapshot'
-    | 'copyAiLayoutPromptContext'
-    | 'refreshAiLayoutDebugPanel'
-    | 'refreshAiLayoutPanel'
-    | 'ensureCurrentArticleContext'
-    | 'generateAiLayoutForCurrentArticle'
-    | 'applyAiLayoutToPreview'
->;
-
-type AiLayoutPanelMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'getCurrentArticleAnyLayoutState'
-    | 'hasCurrentArticleAiLayoutCache'
-    | 'updateAiToolbarState'
-    | 'onAiLayoutButtonClick'
-    | 'createAiLayoutPanel'
-    | 'getAiCustomColor'
-    | 'getAiColorPaletteOverride'
-    | 'getAiRenderColorPalette'
-    | 'updateAiColorPaletteControls'
-    | 'getAiRenderLayoutJson'
-    | 'onAiColorPaletteChange'
-    | 'onAiLayoutFamilyChange'
-    | 'applyAiLayoutPanelStylePack'
-    | 'getAiLayoutBlockStateKey'
-    | 'getVisibleAiLayoutSnapshot'
-    | 'queueAiLayoutRemovalAnchor'
-    | 'restoreAiLayoutPendingAnchor'
-    | 'removeAiLayoutBlock'
-    | 'restoreRemovedAiLayoutBlocks'
-    | 'handleAiPrimaryAction'
-    | 'toggleAiLayoutDebugMode'
-    | 'getCurrentLayoutContext'
-    | 'getCurrentAiLayoutSelection'
-    | 'getCurrentArticleLayoutState'
-    | 'preferFreshAiLayoutState'
-    | 'recoverSourceFirstLayoutState'
-    | 'ensureAiLayoutSelectionState'
-    | 'isAiLayoutPanelVisible'
-    | 'shouldSyncAiLayoutUi'
-    | 'getArticleLayoutProviderLabel'
-    | 'getArticleLayoutModelLabel'
-    | 'getAiLayoutBlockLabel'
-    | 'getAiLayoutFamilyLabel'
-    | 'getAiColorPaletteLabel'
-    | 'getVisibleAiSchemaValidation'
-    | 'renderAiLayoutMetaChips'
-    | 'getCurrentArticleLayoutCacheEntry'
-    | 'getCachedAiLayoutFamilyItems'
-    | 'renderAiCachedLayoutFamilies'
-    | 'previewCachedAiLayoutFamily'
-    | 'getAiPrimaryActionConfig'
-    | 'refreshAiSchemaIssuePanel'
->;
-
-type ClipboardMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'resolveLocalImageFileForUpload'
-    | 'vaultFileToBlob'
-    | 'srcToBlob'
-    | 'processAllImages'
-    | 'processMathFormulas'
-    | 'svgToPngBlob'
-    | 'cleanHtmlForDraft'
-    | 'renderHTML'
-    | 'copyRichHTMLByClipboard'
-    | 'setCopyButtonIcon'
-    | 'setCopyButtonSpinner'
-    | 'enhanceHtmlForWechatPublishing'
-    | 'prepareHtmlForWechatDraft'
-    | 'prepareHtmlForWechatsyncArticle'
-    | 'prepareHtmlForWechatsyncArticleViaBridge'
-    | 'generateCoverThumbnailFromAsset'
-    | 'extractCodeTextForWechatsync'
-    | 'transformCodeBlocksForWechatsync'
-    | 'transformCodeBlocksForClipboard'
-    | 'copyHTML'
-    | 'processImagesToDataURL'
-    | 'convertImageToLocally'
-    | 'blobToDataUrl'
-    | 'blobToJpegDataUrl'
->;
-
 type CoreMethodsContract = Pick<
     AppleStyleViewContract,
-    | 'getViewType'
+    | 'applyCustomCss'
+    | 'convertCurrent'
+    | 'deriveNativePreviewHtml'
+    | 'getActiveRenderPipeline'
     | 'getDisplayText'
     | 'getIcon'
-    | 'onOpen'
-    | 'registerActiveFileChange'
-    | 'scheduleActiveLeafRender'
-    | 'scheduleSidePaddingPreview'
-    | 'setPreviewLoading'
-    | 'markAiLayoutSourceSwitch'
-    | 'completeAiLayoutSourceSwitch'
-    | 'isAiLayoutStaleSuppressedForPath'
-    | 'registerScrollSync'
+    | 'getMissingRenderNotice'
+    | 'getViewType'
     | 'loadDependencies'
-    | 'onThemeChange'
+    | 'onClose'
+    | 'onCodeLineNumberChange'
+    | 'onColorChange'
     | 'onFontFamilyChange'
     | 'onFontSizeChange'
-    | 'onColorChange'
-    | 'onQuoteCalloutStyleModeChange'
     | 'onMacCodeBlockChange'
-    | 'onCodeLineNumberChange'
-    | 'updateButtonActive'
-    | 'getActiveRenderPipeline'
-    | 'renderMarkdownForPreview'
-    | 'applyCustomCss'
-    | 'updateCurrentDoc'
-    | 'setPlaceholder'
-    | 'renderPlaceholderIcon'
-    | 'showRenderFailurePlaceholder'
-    | 'getMissingRenderNotice'
-    | 'convertCurrent'
+    | 'onOpen'
+    | 'onQuoteCalloutStyleModeChange'
     | 'onResize'
-    | 'onClose'
-    | 'simpleHash'
-    | 'deriveNativePreviewHtml'
+    | 'onThemeChange'
     | 'refreshCustomCssPreview'
+    | 'registerActiveFileChange'
+    | 'registerScrollSync'
+    | 'renderMarkdownForPreview'
+    | 'renderPlaceholderIcon'
+    | 'scheduleActiveLeafRender'
+    | 'scheduleSidePaddingPreview'
+    | 'setPlaceholder'
+    | 'setPreviewLoading'
+    | 'showRenderFailurePlaceholder'
+    | 'simpleHash'
+    | 'updateButtonActive'
+    | 'updateCurrentDoc'
 >;
 
 type SettingsPanelMethodsContract = Pick<
     AppleStyleViewContract,
-    | 'createSettingsPanel'
     | 'createSection'
+    | 'createSettingsPanel'
+    | 'formatSpacingValue'
+    | 'getEffectiveLetterSpacing'
     | 'getEffectiveLineHeight'
     | 'getEffectiveParagraphGap'
-    | 'getEffectiveLetterSpacing'
     | 'getThemeConfigSafe'
-    | 'formatSpacingValue'
-    | 'updateSpacingSummary'
-    | 'refreshSpacingSliders'
     | 'openCustomThemeManager'
-    | 'refreshThemeSection'
-    | 'refreshThemeColorSection'
     | 'refreshHeadingStyleSection'
+    | 'refreshSpacingSliders'
+    | 'refreshThemeColorSection'
+    | 'refreshThemeSection'
+    | 'updateSpacingSummary'
 >;
 
 type PanelShellMethodsContract = Pick<
     AppleStyleViewContract,
-    | 'resetSettingsPanelViewState'
-    | 'resetAiLayoutPanelViewState'
-    | 'togglePanel'
-    | 'canScrollElementInDirection'
-    | 'attachOverlayScrollGuard'
-    | 'closeTransientPanels'
-    | 'syncPreviewModeUi'
-    | 'toggleSettingsPanel'
-    | 'clearCardLoadingTimer'
-    | 'waitForCardLoadingMinDuration'
-    | 'switchPreviewMode'
-    | 'runModeRenderWithDiagnostics'
-    | 'showModeRenderFailure'
     | 'applyModeActionVisibility'
-    | 'updateSettingsButtonLabel'
+    | 'attachOverlayScrollGuard'
+    | 'canScrollElementInDirection'
+    | 'closeTransientPanels'
+    | 'resetSettingsPanelViewState'
+    | 'showModeRenderFailure'
+    | 'togglePanel'
+    | 'toggleSettingsPanel'
     | 'updatePublishButtonLabel'
+    | 'updateSettingsButtonLabel'
 >;
 
-type CardPreviewMethodsContract = Pick<
+type ClipboardMethodsContract = Pick<
     AppleStyleViewContract,
-    | 'getCardSessions'
-    | 'renderCardPreview'
-    | 'scheduleCardPreviewUpdate'
-    | 'markCardPreviewStaleNow'
-    | 'resolveCardMarkdownSource'
-    | 'runCardLayoutPipeline'
-    | 'getCardPreviewZoom'
-    | 'applyCardPreviewZoom'
-    | 'refitCardPreviewZoom'
-    | 'maybeAutoFitCardPreviewZoom'
-    | 'renderCardEmptyState'
-    | 'renderCardMobileNotice'
-    | 'renderCardFailureState'
-    | 'renderCardPreviewDom'
-    | 'locateCardPageSource'
-    | 'disposeCardPreview'
-    | 'locateCardSourceLine'
->;
-
-type CardPageSelectionMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'getCardPageSelection'
-    | 'resolveCardSelectionSession'
-    | 'toggleCardPageSelection'
-    | 'applyCardPageSelection'
-    | 'renderCardExportPicker'
->;
-
-type CardPreviewDiagnosticsMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'renderCardDiagnosticArea'
-    | 'appendCardDiagnosticRow'
->;
-
-type CardSettingsMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'buildCardSettingsPanel'
-    | 'renderCardSettingsValues'
-    | 'renderCardCoverGroupEcho'
-    | 'switchCardSettingsSubTab'
-    | 'openCardSettingsTab'
-    | 'resetCardSettingsPanelViewState'
-    | 'applyCardLayoutSetting'
-    | 'applyCardLayoutSettings'
-    | 'applyCardTheme'
-    | 'persistCardLayoutDefaults'
-    | 'scheduleCardDefaultsSave'
-    | 'applyCardCoverField'
-    | 'resetCardCoverFields'
-    | 'getCardSettingsSession'
-    | 'getCurrentCardLayoutSettings'
->;
-
-type CardExportBridgeMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'buildCardExportFsAdapter'
-    | 'prepareCardExportResources'
-    | 'createCardCaptureCallback'
-    | 'collectCardExportInput'
-    | 'createCardExportController'
-    | 'resolveCardExportAbsPath'
-    | 'canRevealCardExportOutput'
-    | 'revealCardExportOutput'
->;
-
-type CardExportMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'getCardExportSession'
-    | 'openCardExportModal'
-    | 'closeCardExportModal'
-    | 'resolveCardExportView'
-    | 'handleCardExportProgress'
-    | 'startCardExport'
-    | 'startNewCardExport'
-    | 'cancelCardExport'
-    | 'retryCardExportFailedPages'
-    | 'retryCardExportManifest'
-    | 'disposeCardExportModal'
->;
-
-type CardExportModalViewMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'patchCardExportProgress'
-    | 'renderCardExportModal'
-    | 'renderCardExportForm'
-    | 'resolveCardExportScope'
-    | 'resolveCardExportRootDefault'
-    | 'rememberCardExportRoot'
-    | 'renderCardExportPreparing'
-    | 'renderCardExportJob'
-    | 'renderCardExportPages'
-    | 'renderCardExportResultLinks'
->;
-
-type StickerPreviewMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'getStickerUiState'
-    | 'removeStickerImageItem'
-    | 'restoreLastStickerImage'
-    | 'restoreAllStickerImages'
-    | 'resolveStickerImageSrc'
-    | 'buildStickerData'
-    | 'renderStickerPreview'
+    | 'blobToDataUrl'
+    | 'blobToJpegDataUrl'
+    | 'cleanHtmlForDraft'
+    | 'convertImageToLocally'
+    | 'copyHTML'
+    | 'copyRichHTMLByClipboard'
+    | 'enhanceHtmlForWechatPublishing'
+    | 'prepareHtmlForWechatDraft'
+    | 'processAllImages'
+    | 'processImagesToDataURL'
+    | 'processMathFormulas'
+    | 'renderHTML'
+    | 'resolveLocalImageFileForUpload'
+    | 'setCopyButtonIcon'
+    | 'setCopyButtonSpinner'
+    | 'srcToBlob'
+    | 'svgToPngBlob'
+    | 'transformCodeBlocksForClipboard'
+    | 'vaultFileToBlob'
 >;
 
 type PublishContextMethodsContract = Pick<
     AppleStyleViewContract,
+    | 'cleanupConfiguredDirectory'
+    | 'clearInvalidPublishMetaAfterCleanup'
+    | 'clearInvalidPublishMetaByTextFallback'
+    | 'clearInvalidPublishMetaInFrontmatter'
     | 'createAccountSelector'
+    | 'getCleanupDirTemplate'
     | 'getFirstImageFromArticle'
-    | 'getPublishContextFile'
+    | 'getFrontmatterKeyMap'
     | 'getFrontmatterPublishMeta'
     | 'getFrontmatterString'
-    | 'normalizeFrontmatterKey'
-    | 'getFrontmatterKeyMap'
+    | 'getPublishContextFile'
+    | 'getVaultConfigDir'
     | 'isPathInsideDirectory'
     | 'isPathInsideDirectoryByTail'
-    | 'shouldClearFrontmatterPathAfterCleanup'
-    | 'clearInvalidPublishMetaInFrontmatter'
-    | 'clearInvalidPublishMetaByTextFallback'
-    | 'clearInvalidPublishMetaAfterCleanup'
-    | 'resolveVaultPathToResourceSrc'
-    | 'normalizeVaultPath'
-    | 'getVaultConfigDir'
-    | 'getCleanupDirTemplate'
-    | 'resolveCleanupDirPath'
     | 'isSafeCleanupDirPath'
-    | 'cleanupConfiguredDirectory'
+    | 'normalizeFrontmatterKey'
+    | 'normalizeVaultPath'
+    | 'resolveCleanupDirPath'
+    | 'resolveVaultPathToResourceSrc'
+    | 'shouldClearFrontmatterPathAfterCleanup'
 >;
 
 type MaterialPickerMethodsContract = Pick<
@@ -337,44 +153,27 @@ type MaterialPickerMethodsContract = Pick<
 
 type WechatAccountStateMethodsContract = Pick<
     AppleStyleViewContract,
+    | 'promptConfigureWechatAccount'
     | 'showAccountSetupEmptyState'
     | 'showSyncFailureActions'
-    | 'promptConfigureWechatAccount'
 >;
 
 type WechatModalShellMethodsContract = Pick<
     AppleStyleViewContract,
     | 'preparePublishModalShell'
-    | 'createPublishModeTabs'
->;
-
-type WechatMultiPlatformActionMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'openWechatsyncTask'
-    | 'getWechatsyncTaskSnapshot'
-    | 'showWechatsyncEnqueueAcceptedModal'
-    | 'showMultiPlatformQuotaBlockedModal'
-    | 'showMultiPlatformSyncResultModal'
-    | 'showMultiPlatformSyncModal'
-    | 'showFeishuSyncModal'
 >;
 
 type WechatPreviewExportMethodsContract = Pick<
     AppleStyleViewContract,
     | 'getCurrentExportHtml'
-    | 'restoreBasePreview'
-    | 'syncPreviewPresentationMode'
-    | 'openPluginSettings'
     | 'openExternalUrl'
-    | 'openPublisherProPage'
-    | 'openPublisherGuidePage'
+    | 'openPluginSettings'
     | 'resolveArticleHtmlSource'
 >;
 
 type WechatSyncActionMethodsContract = Pick<
     AppleStyleViewContract,
     | 'onSyncToWechat'
-    | 'onSyncStickerToWechat'
 >;
 
 type WechatSyncModalMethodsContract = Pick<
@@ -382,39 +181,20 @@ type WechatSyncModalMethodsContract = Pick<
     | 'showSyncModal'
 >;
 
-type CardPublishBridgeMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'createCardPublishContext'
-    | 'runCardPublishBridge'
->;
-
-type CardPublishActionMethodsContract = Pick<
-    AppleStyleViewContract,
-    | 'showCardPublishModal'
-    | 'createCardPublishApi'
-    | 'startCardPublish'
-    | 'closeCardPublishModal'
-    | 'handleCardPublishModalClose'
-    | 'assertCardPublishLayoutCurrent'
->;
-
-type AiSettingsMethodsContract = Pick<
-    AppleStyleSettingTabContract,
-    | 'renderAiSettingsSection'
-    | 'renderAiSettingsTab'
-    | 'showEditAiProviderModal'
->;
-
-type ConfirmModalMethodsContract = Pick<
-    AppleStyleSettingTabContract,
-    | 'confirmDestructiveAction'
->;
-
 type SettingsTabShellMethodsContract = Pick<
     AppleStyleSettingTabContract,
     | 'renderGitHubStarBanner'
-    | 'renderSettingsTabIntro'
     | 'renderSettingsContent'
+    | 'renderSettingsTabIntro'
+>;
+
+type WechatSettingsMethodsContract = Pick<
+    AppleStyleSettingTabContract,
+    | 'renderCustomCssSection'
+    | 'renderEngagementCardSection'
+    | 'renderFrontmatterInterpolationSection'
+    | 'renderHeadingStyleSection'
+    | 'renderWechatSettingsTab'
 >;
 
 type WechatAccountModalMethodsContract = Pick<
@@ -422,11 +202,8 @@ type WechatAccountModalMethodsContract = Pick<
     | 'showEditAccountModal'
 >;
 
-type WechatSettingsMethodsContract = Pick<
+type ConfirmModalMethodsContract = Pick<
     AppleStyleSettingTabContract,
-    | 'renderWechatSettingsTab'
-    | 'renderEngagementCardSection'
-    | 'renderHeadingStyleSection'
-    | 'renderFrontmatterInterpolationSection'
-    | 'renderCustomCssSection'
+    | 'confirmDestructiveAction'
 >;
+

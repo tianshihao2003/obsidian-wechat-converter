@@ -49,13 +49,10 @@ function makeMinimalPlugin() {
       headingStyle: 'default',
       frontmatterInterpolation: false,
       customCssSource: 'none',
-      multiPlatformSync: { enabled: false },
-      ai: { enabled: false, providers: [] },
     },
     saveSettings: vi.fn().mockResolvedValue(undefined),
     openExternalUrl: vi.fn(() => true),
     getConverterView: vi.fn(() => null),
-    getArticleLayoutState: vi.fn(() => null),
   };
 }
 

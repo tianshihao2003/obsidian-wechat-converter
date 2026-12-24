@@ -2,7 +2,7 @@
 ## 核心功能
 
 自定义主题管理器 Modal 弹窗：支持查看已保存主题、应用主题、复制 Token JSON、
-删除自定义主题、一键复制 AI 生成提示词，以及粘贴 JSON 校验并保存。
+删除自定义主题，以及粘贴 JSON 校验并保存。AI 生成已随 AI 设置一并从本 fork 移除。
 
 ## 输入
 
@@ -44,11 +44,6 @@ import {
   applyCustomThemeCssToHtml,
 } from '../../services/custom-theme-adapter.js';
 import { decorateArticleHeadings } from '../../services/heading-style-renderer.js';
-import {
-  generateCustomThemeWithAi,
-  hasRunnableTextProvider,
-  buildThemePromptWithRequirement,
-} from '../../services/ai-theme-generator.js';
 
 const HEADING_STYLE_LABELS = {
   'default': '经典条',
@@ -160,7 +155,7 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
   });
   const importTabBtn = tabsContainer.createEl('button', {
     cls: 'custom-theme-tab-btn',
-    text: 'AI 生成 / 导入',
+    text: '导入 JSON',
   });
 
   const bodyEl = modal.contentEl.createDiv({ cls: 'custom-theme-body' });
@@ -216,7 +211,7 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
       });
       const promptBtn = emptyBox.createEl('button', {
         cls: 'mod-cta',
-        text: '从 AI 生成或导入一个主题',
+        text: '导入一个主题 JSON',
       });
       promptBtn.onclick = () => switchTab('import');
       return;
@@ -337,7 +332,7 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
   }
 
   /**
-   * 渲染 AI 生成 / 导入视图
+   * 渲染 JSON 导入视图
    */
   function renderImportView() {
     bodyEl.empty();
@@ -354,75 +349,13 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
       banner.createDiv({ text: '保存后会覆盖原主题，不会新建。' });
     }
 
-    // 步骤 1：排版风格诉求与 AI 智能设计
+    // 步骤 1：粘贴主题 JSON
     const step1 = bodyEl.createDiv({ cls: 'custom-theme-ai-step' });
     const step1Header = step1.createDiv({ cls: 'custom-theme-step-title' });
-    step1Header.createEl('span', { text: '步骤 1：描述排版风格诉求并生成' });
+    step1Header.createEl('span', { text: '步骤 1：粘贴主题 JSON' });
 
-    const reqTextarea = step1.createEl('textarea', {
-      cls: 'custom-theme-req-textarea',
-      placeholder: '输入您的主题风格诉求（如：“偏暖的秋日森林系，主色焦糖琥珀与松针绿，阅读轻松通透”）或微调指令（如：“二级标题去掉底色，改用细下划线”）...',
-    });
-
-    // 快捷灵感药丸标签
-    const pillsRow = step1.createDiv({ cls: 'custom-theme-pills-row' });
-    pillsRow.createEl('span', { cls: 'custom-theme-pills-label', text: '风格预设：' });
-
-    const inspirationPills = [
-      { label: '秋日森系', desc: '偏暖色调的秋日森林系，主色琥珀棕与松针绿，米白温和底色，标题克制留白、行高舒展，适合户外手记与生活随笔' },
-      { label: '刊物人文', desc: '杂志编辑部衬线风，米白纸感背景配合黛青与古铜金，二级标题居中搭配优雅章节序号与细线，适合深度长文与书评' },
-      { label: '现代简报', desc: '清爽现代商业资讯风，纯白底色与克制深海蓝，左对齐标题配微渐变底衬与干净引用卡片，适合行业观察与产品拆解' },
-      { label: '极客手账', desc: '冷静理性技术笔记风，冷灰与青色点缀，章节采用双斜杠 // 编号前缀，重点词配柔和底衬，适合教程与工程复盘' },
-      { label: '节日特刊', desc: '东方典雅中国红与暖金配比，庄重而不艳俗，居中对称题头与细线分隔，适合年度盘点、专题特刊与重要发布' },
-    ];
-
-    inspirationPills.forEach((pill) => {
-      const btn = pillsRow.createEl('button', {
-        cls: 'custom-theme-pill-btn',
-        text: pill.label,
-      });
-      btn.onclick = () => {
-        reqTextarea.value = pill.desc;
-        reqTextarea.focus();
-      };
-    });
-
-    // 双通道按钮栏 + 增量微调按钮
-    const btnRow = step1.createDiv({ cls: 'custom-theme-btn-row' });
-
-    const hasAiModel = hasRunnableTextProvider(plugin.settings?.ai);
-    const aiGenBtn = btnRow.createEl('button', {
-      cls: 'mod-cta custom-theme-ai-gen-btn',
-      text: '调用 AI 智能生成',
-    });
-    if (!hasAiModel) {
-      aiGenBtn.title = '未检测到已配置的文本模型 API，点击可查看指引';
-    }
-
-    const copyPromptBtn = btnRow.createEl('button', {
-      cls: 'custom-theme-copy-prompt-btn-secondary',
-      text: '复制提示词 (发给外部 AI)',
-    });
-
-    const aiRefineBtn = btnRow.createEl('button', {
-      cls: 'custom-theme-copy-prompt-btn-secondary is-hidden',
-      text: '基于当前样式微调',
-    });
-    aiRefineBtn.title = '保留当前主题基础，按上方输入的修改意见让 AI 局部调整';
-
-    copyPromptBtn.onclick = async () => {
-      const promptToCopy = buildThemePromptWithRequirement(reqTextarea.value);
-      const ok = await writeClipboardText(promptToCopy);
-      if (ok) {
-        new Notice('AI 提示词已复制！已附带您的个性化诉求，可直接粘贴给 ChatGPT、DeepSeek、Claude 或 Kimi');
-      } else {
-        new Notice('复制失败，请检查剪贴板权限');
-      }
-    };
-
-    // 调试与微调提示信息
     const tipEl = step1.createDiv({ cls: 'custom-theme-debug-tip' });
-    tipEl.setText('提示：AI 会生成基于微信安全 CSS 的主题配置并在下方实时渲染样张；不满意可直接在上方输入修改意见，或展开下方「高级设置」微调 CSS / JSON。');
+    tipEl.setText('提示：在下方「JSON 配置」粘贴主题 Token 即可实时渲染样张；如需微调可直接修改 CSS，保存后会应用到当前文章。');
 
     // 步骤 2：主题样张预览与配置微调
     const step2 = bodyEl.createDiv({ cls: 'custom-theme-ai-step' });
@@ -459,11 +392,11 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
       placeholder: '在此直接微调主题 CSS（例如 h2、blockquote、p 的字号、颜色与间距）...',
     });
 
-    // JSON 配置区（导入 / 外部 AI 回填）
+    // JSON 配置区（粘贴主题 Token）
     const jsonPanel = advancedBody.createDiv({ cls: 'custom-theme-json-panel' });
     jsonPanel.createDiv({
       cls: 'custom-theme-json-label',
-      text: 'JSON 配置（导入 / 外部 AI 回填，通常无需修改）',
+      text: 'JSON 配置（粘贴主题 Token，通常无需修改）',
     });
     const textarea = jsonPanel.createEl('textarea', {
       cls: 'custom-theme-json-textarea',
@@ -480,7 +413,6 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
       if (token && token.colors?.accent) {
         currentValidToken = token;
         previewCard.removeClass('is-hidden');
-        aiRefineBtn.removeClass('is-hidden');
         previewSwatch.setCssStyles({
           backgroundColor: token.colors.accent,
         });
@@ -517,7 +449,6 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
       } else {
         currentValidToken = null;
         previewCard.addClass('is-hidden');
-        aiRefineBtn.addClass('is-hidden');
         cssPanel.addClass('is-hidden');
       }
     };
@@ -568,64 +499,6 @@ export function showCustomThemeModal({ app, plugin, onThemeApplied, onThemesChan
 
     // 错误信息显示区（默认隐藏）
     const errorBox = step2.createDiv({ cls: 'custom-theme-error-box is-hidden' });
-
-    /** @param {{ refine?: boolean }} [mode] */
-    const runAiThemeGeneration = async ({ refine = false } = {}) => {
-      if (!hasRunnableTextProvider(plugin.settings?.ai)) {
-        new Notice('请先在插件设置的「AI 自动排版」中配置可用的文本模型（如 DeepSeek、OpenAI、SiliconFlow 等）');
-        return;
-      }
-
-      if (refine && !reqTextarea.value.trim()) {
-        new Notice('请先在上方输入框填写需要微调的要求（例如：“标题去掉背景框”、“主色再暖一点”）');
-        reqTextarea.focus();
-        return;
-      }
-
-      errorBox.empty();
-      errorBox.addClass('is-hidden');
-      aiGenBtn.disabled = true;
-      aiRefineBtn.disabled = true;
-      const activeBtn = refine ? aiRefineBtn : aiGenBtn;
-      const originalLabel = activeBtn.textContent || '';
-      activeBtn.setText(refine ? 'AI 正在微调中...' : 'AI 正在构思与设计中...');
-
-      try {
-        const result = await generateCustomThemeWithAi({
-          aiSettings: plugin.settings?.ai,
-          userRequirement: refine ? '' : reqTextarea.value,
-          currentTheme: refine ? currentValidToken : null,
-          refineInstruction: refine ? reqTextarea.value : '',
-        });
-
-        if (result.success && result.token && result.json) {
-          textarea.value = result.json;
-          updatePreviewCard(result.token, { syncCssEditor: true });
-          new Notice(
-            refine
-              ? `已按你的要求微调主题「${result.token.name}」！`
-              : `AI 已成功设计主题「${result.token.name}」！可在下方实时样张查看效果`
-          );
-        } else {
-          errorBox.removeClass('is-hidden');
-          errorBox.createEl('strong', { text: 'AI 生成未成功：' });
-          const ul = errorBox.createEl('ul');
-          ul.createEl('li', { text: result.error || '未知错误' });
-          new Notice(`AI 生成失败: ${result.error || '请重试'}`);
-        }
-      } catch (err) {
-        errorBox.removeClass('is-hidden');
-        const msg = err instanceof Error ? err.message : String(err);
-        errorBox.createEl('strong', { text: '调用异常：' + msg });
-      } finally {
-        aiGenBtn.disabled = false;
-        aiRefineBtn.disabled = false;
-        activeBtn.setText(originalLabel);
-      }
-    };
-
-    aiGenBtn.onclick = () => runAiThemeGeneration({ refine: false });
-    aiRefineBtn.onclick = () => runAiThemeGeneration({ refine: true });
 
     // 固定底部操作区
     const actions = footerEl.createDiv({ cls: 'custom-theme-ai-actions' });

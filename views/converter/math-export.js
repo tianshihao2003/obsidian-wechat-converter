@@ -68,7 +68,7 @@ export const mathExportMethods = {
       quoteCalloutStyleMode: settings.quoteCalloutStyleMode || '',
       macCodeBlock: settings.macCodeBlock === true,
       codeLineNumber: settings.codeLineNumber === true,
-      layoutMode: options.layoutMode || (this.aiPreviewApplied ? 'ai' : 'native'),
+      ...options,
       customCssSourceHash: this.customCssStatus?.sourceHash || '',
     });
   },

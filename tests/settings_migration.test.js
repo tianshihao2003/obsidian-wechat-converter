@@ -36,30 +36,6 @@ describe('AppleStylePlugin - Settings Migration', () => {
     AppleStylePlugin = loadInputModule().default;
   });
 
-  it('serializes bridge lifecycle operations across configuration changes', async () => {
-    const plugin = new AppleStylePlugin();
-    const events = [];
-    let releaseStop;
-
-    const stop = plugin._queueWechatSyncBridgeLifecycle('stop', async () => {
-      events.push('stop:start');
-      await new Promise((resolve) => {
-        releaseStop = resolve;
-      });
-      events.push('stop:end');
-    });
-    const start = plugin._queueWechatSyncBridgeLifecycle('start', async () => {
-      events.push('start');
-    });
-
-    await vi.waitFor(() => {
-      expect(events).toEqual(['stop:start']);
-    });
-    releaseStop();
-    await Promise.all([stop, start]);
-    expect(events).toEqual(['stop:start', 'stop:end', 'start']);
-  });
-
   it('should migrate legacy folder cleanup config to cleanupDirTemplate', async () => {
     const plugin = new AppleStylePlugin();
     plugin.loadData = vi.fn().mockResolvedValue({
@@ -150,7 +126,7 @@ describe('AppleStylePlugin - Settings Migration', () => {
     expect(plugin.saveData).not.toHaveBeenCalled();
   });
 
-  it('should normalize partial ai settings without forcing a save when field is missing', async () => {
+  it('should not inject removed AI/bridge/feishu defaults on load', async () => {
     const plugin = new AppleStylePlugin();
     plugin.loadData = vi.fn().mockResolvedValue({
       wechatAccounts: [],
@@ -162,11 +138,10 @@ describe('AppleStylePlugin - Settings Migration', () => {
 
     await plugin.loadSettings();
 
-    expect(plugin.settings.ai).toBeTruthy();
-    expect(plugin.settings.ai.enabled).toBe(true);
-    expect(plugin.settings.ai.defaultStylePack).toBe('tech-green');
-    expect(plugin.settings.ai.providers).toEqual([]);
-    expect(plugin.settings.ai.articleLayoutsByPath).toEqual({});
+    expect(plugin.settings.ai).toBeUndefined();
+    expect(plugin.settings.multiPlatformSync).toBeUndefined();
+    expect(plugin.settings.feishuSync).toBeUndefined();
+    expect(plugin.settings.cardDefaults).toBeUndefined();
     expect(plugin.settings.quoteCalloutStyleMode).toBe('theme');
     expect(plugin.saveData).not.toHaveBeenCalled();
   });
@@ -255,118 +230,6 @@ describe('AppleStylePlugin - Settings Migration', () => {
     expect(plugin.saveData).toHaveBeenCalledTimes(1);
   });
 
-  it('should preserve explicit disabled ai setting during normalization', async () => {
-    const plugin = new AppleStylePlugin();
-    plugin.loadData = vi.fn().mockResolvedValue({
-      wechatAccounts: [],
-      defaultAccountId: '',
-      ai: {
-        enabled: false,
-        providers: [],
-        articleLayoutsByPath: {},
-      },
-    });
-    plugin.saveData = vi.fn().mockResolvedValue(undefined);
-
-    await plugin.loadSettings();
-
-    expect(plugin.settings.ai.enabled).toBe(false);
-    expect(plugin.saveData).toHaveBeenCalledTimes(1);
-  });
-
-  it('should normalize stored ai settings when provider metadata is incomplete', async () => {
-    const plugin = new AppleStylePlugin();
-    plugin.loadData = vi.fn().mockResolvedValue({
-      wechatAccounts: [],
-      defaultAccountId: '',
-      ai: {
-        enabled: true,
-        defaultProviderId: 'p1',
-        providers: [{ id: 'p1', apiKey: 'secret' }],
-        articleLayoutsByPath: {
-          'notes/demo.md': {
-            layoutJson: { articleType: 'tutorial', stylePack: 'tech-green', blocks: [{ type: 'lead-quote', text: 'hello' }] }
-          }
-        }
-      },
-    });
-    plugin.saveData = vi.fn().mockResolvedValue(undefined);
-
-    await plugin.loadSettings();
-
-    expect(plugin.settings.ai.providers[0].name).toBe('未命名 Provider');
-    expect(plugin.settings.ai.providers[0].model).toBe('gpt-4.1-mini');
-    expect(plugin.settings.ai.articleLayoutsByPath['notes/demo.md']).toBeTruthy();
-    expect(plugin.settings.ai.articleLayoutsByPath['notes/demo.md'].stylePackStates['tech-green'].lastAttemptStatus).toBe('idle');
-    expect(plugin.saveData).toHaveBeenCalledTimes(1);
-  });
-
-  it('should let auto selection reuse migrated legacy stylePack cache', async () => {
-    const plugin = new AppleStylePlugin();
-    plugin.loadData = vi.fn().mockResolvedValue({
-      wechatAccounts: [],
-      defaultAccountId: '',
-      ai: {
-        enabled: true,
-        providers: [],
-        articleLayoutsByPath: {
-          'notes/demo.md': {
-            updatedAt: Date.now(),
-            stylePack: 'tech-green',
-            layoutJson: {
-              articleType: 'tutorial',
-              stylePack: 'tech-green',
-              blocks: [{ type: 'hero', title: 'legacy cache' }],
-            },
-          },
-        },
-      },
-    });
-    plugin.saveData = vi.fn().mockResolvedValue(undefined);
-
-    await plugin.loadSettings();
-
-    expect(plugin.getArticleLayoutState('notes/demo.md', {
-      layoutFamily: 'auto',
-      colorPalette: 'auto',
-    })?.layoutJson?.blocks?.[0]?.title).toBe('legacy cache');
-    expect(plugin.getArticleLayoutState('notes/demo.md', {
-      layoutFamily: 'auto',
-      colorPalette: 'tech-green',
-    })?.stylePack).toBe('tech-green');
-  });
-
-  it('should keep one cached layout per note layout family across style packs', async () => {
-    const plugin = new AppleStylePlugin();
-    plugin.loadData = vi.fn().mockResolvedValue({
-      wechatAccounts: [],
-      defaultAccountId: '',
-      ai: {
-        enabled: true,
-        defaultStylePack: 'tech-green',
-        providers: [],
-        articleLayoutsByPath: {},
-      },
-    });
-    plugin.saveData = vi.fn().mockResolvedValue(undefined);
-
-    await plugin.loadSettings();
-
-    await plugin.saveArticleLayoutState('notes/demo.md', {
-      layoutJson: { articleType: 'tutorial', stylePack: 'tech-green', blocks: [{ type: 'hero', title: 'green' }] },
-      stylePack: 'tech-green',
-    });
-
-    await plugin.saveArticleLayoutState('notes/demo.md', {
-      layoutJson: { articleType: 'tutorial', stylePack: 'ocean-blue', blocks: [{ type: 'hero', title: 'blue' }] },
-      stylePack: 'ocean-blue',
-    });
-
-    expect(plugin.getArticleLayoutState('notes/demo.md', 'tech-green')?.layoutJson?.blocks?.[0]?.title).toBe('blue');
-    expect(plugin.getArticleLayoutState('notes/demo.md', 'ocean-blue')?.layoutJson?.blocks?.[0]?.title).toBe('blue');
-    expect(Object.keys(plugin.settings.ai.articleLayoutsByPath['notes/demo.md'].familyStates)).toEqual(['tutorial-cards']);
-  });
-
   it('should auto-generate clientId when it is missing and trigger a save', async () => {
     const plugin = new AppleStylePlugin();
     plugin.loadData = vi.fn().mockResolvedValue({
@@ -383,33 +246,29 @@ describe('AppleStylePlugin - Settings Migration', () => {
     expect(plugin.saveData).toHaveBeenCalledTimes(1);
   });
 
-  it('resets persisted bridge and Pro runtime state on Obsidian startup', async () => {
+  it('tolerates legacy multiPlatformSync settings without crashing or mutating them', async () => {
     const plugin = new AppleStylePlugin();
+    const legacyBridge = {
+      enabled: true,
+      token: 'migration-token',
+      connectedClients: [{
+        extensionInstanceId: 'browser-A',
+        status: 'connected',
+        capabilities: { proLicensed: true },
+      }],
+    };
     plugin.loadData = vi.fn().mockResolvedValue({
       wechatAccounts: [],
       defaultAccountId: '',
-      multiPlatformSync: {
-        enabled: true,
-        token: 'migration-token',
-        connectedClients: [{
-          extensionInstanceId: 'browser-A',
-          status: 'connected',
-          capabilities: { proLicensed: true },
-          license: { state: 'pro', observedAt: Date.now() - 1000 },
-        }],
-        connection: {
-          status: 'connected',
-          capabilities: { proLicensed: true, quotaPolicy: true },
-        },
-      },
+      clientId: 'client-123456',
+      multiPlatformSync: legacyBridge,
     });
     plugin.saveData = vi.fn().mockResolvedValue(undefined);
 
     await plugin.loadSettings();
 
-    expect(plugin.settings.multiPlatformSync.connectedClients[0].status).toBe('disconnected');
-    expect(plugin.settings.multiPlatformSync.connection.status).toBe('untested');
-    expect(plugin.settings.multiPlatformSync.connection.capabilities).toEqual({ quotaPolicy: true });
-    expect(plugin.saveData).toHaveBeenCalledTimes(1);
+    // 已移除功能的旧字段原样保留在设置对象里，不做运行态改写
+    expect(plugin.settings.multiPlatformSync).toEqual(legacyBridge);
+    expect(plugin.saveData).not.toHaveBeenCalled();
   });
 });

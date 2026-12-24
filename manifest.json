@@ -3,7 +3,7 @@
 	"name": "Dumpling WeChat Converter",
 	"version": "2.13.2",
 	"minAppVersion": "1.4.0",
-	"description": "Personal fork of Wechat Converter: convert Markdown into polished WeChat articles and image posts, sync WeChat drafts, and export multi-page cards, Feishu cloud docs, and drafts for other platforms.",
+	"description": "Personal fork of Wechat Converter: format Markdown into WeChat Official Account articles, preview them and sync WeChat draft boxes.",
 	"author": "tianshihao2003",
 	"authorUrl": "https://github.com/tianshihao2003",
 	"isDesktopOnly": false

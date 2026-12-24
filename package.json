@@ -1,18 +1,16 @@
 {
 	"name": "dumpling-wechat-converter",
 	"version": "2.13.2",
-	"description": "Personal fork of Wechat Converter: Obsidian plugin for WeChat articles, cards, Feishu cloud docs, and multi-platform publishing.",
+	"description": "Personal fork of Wechat Converter: Obsidian plugin for WeChat Official Account long-form article typesetting, preview and draft syncing.",
 	"main": "main.js",
 	"scripts": {
 		"prepare": "node scripts/install-git-hooks.mjs",
 		"generate:embedded": "node scripts/generate-embedded-deps.mjs",
 		"check:embedded": "node scripts/generate-embedded-deps.mjs --check",
-		"generate:ai-layout-runtime": "node scripts/build-ai-layout-runtime.mjs",
-		"check:ai-layout-runtime": "node scripts/build-ai-layout-runtime.mjs --check",
 		"generate:styles": "node scripts/build-styles.mjs",
 		"check:styles": "node scripts/build-styles.mjs --check",
-		"generate:runtime": "npm run generate:embedded && npm run generate:ai-layout-runtime",
-		"check:runtime": "npm run check:embedded && npm run check:ai-layout-runtime",
+		"generate:runtime": "npm run generate:embedded",
+		"check:runtime": "npm run check:embedded",
 		"check:build-artifacts": "node scripts/check-build-artifacts.mjs",
 		"check:size": "node scripts/check-file-size-baseline.mjs",
 		"dev": "npm run generate:styles && npm run generate:runtime && node esbuild.config.mjs",
@@ -58,11 +56,9 @@
 		"obsidian": "1.13.1",
 		"tslib": "2.4.0",
 		"typescript": "5.4.5",
-		"vitest": "^4.0.18",
-		"ws": "^8.20.0"
+		"vitest": "^4.0.18"
 	},
 	"dependencies": {
-		"@noble/hashes": "^1.8.0",
 		"juice": "^10.0.1",
 		"modern-screenshot": "^4.7.0",
 		"postcss": "^8.5.26",

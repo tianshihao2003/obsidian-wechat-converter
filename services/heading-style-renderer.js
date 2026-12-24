@@ -29,7 +29,7 @@
 
 - 修改逻辑后同步更新本文件说明书，并检查 services 的文件夹 README 是否仍准确。
 - 所有样式必须保持纯 inline style，杜绝依赖外部 CSS 类或未被内联的样式表。
-- 绝不改动冻结文件（converter.js 与 wechatsync-bridge.js）。
+- 绝不改动冻结文件（converter.js）。
 */
 
 import { findCustomTheme } from './custom-theme-adapter.js';

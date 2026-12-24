@@ -26,8 +26,6 @@ import {
   stripUnresolvedVariableHighlights,
   DEFAULT_UNRESOLVED_TAG_CLASS,
 } from '../services/frontmatter-interpolator.js';
-import { createNoteCardSession } from '../services/card-session.js';
-import { EMPTY_COVER_FIELDS } from '../services/card-cover-model.js';
 
 describe('Frontmatter Interpolator - parseMarkdownFrontmatter', () => {
   it('should parse standard yaml frontmatter scalars', () => {
@@ -177,24 +175,5 @@ author: 乔木
     expect(stripped).not.toContain(DEFAULT_UNRESOLVED_TAG_CLASS);
     expect(stripped).not.toContain('#FEF08A');
     expect(stripped).not.toContain('待填写');
-  });
-});
-
-describe('Frontmatter Interpolator - Strict Card Cover Isolation (Round 14 B6)', () => {
-  it('should NEVER touch or mutate card cover fields or default date', () => {
-    const md = `---
-title: 文章标题
-date: 2026-10-18
----
-正文发布于 {{date}}。`;
-
-    // 运行正文变量插值
-    const interpolated = interpolateMarkdownVariables(md);
-    expect(interpolated).toContain('正文发布于 2026-10-18。');
-
-    // 断言卡片封面模型的日期依然严格为空（保护 tests/card_cover.test.js:48 底线）
-    expect(EMPTY_COVER_FIELDS.date).toBe('');
-    const session = createNoteCardSession();
-    expect(session.getCoverFields().date).toBe('');
   });
 });

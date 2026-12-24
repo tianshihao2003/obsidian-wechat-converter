@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `coreMethods`，驱动预览刷新、样式选择、剪贴板或 AI layout 面板行为。
+输出 `coreMethods`，驱动预览刷新、样式选择与面板生命周期行为。
 
 ## 定位
 
@@ -46,7 +46,6 @@ import {
   APPLE_STYLE_VIEW,
   APPLE_STYLE_VIEW_TITLE,
   PLACEHOLDER_ICON_DATA_URL,
-  AI_LAYOUT_SOURCE_SWITCH_STALE_SUPPRESS_MS,
   isMobileClient,
 } from '../apple-style-view-shared.js';
 import { applyCompiledCustomCss } from '../../services/custom-css-inliner.js';
@@ -83,7 +82,6 @@ getIcon() {
 
 async onOpen() {
   console.debug('🍎 发布助手面板打开');
-  this.previewMode = 'article';
   const container = /** @type {ObsidianElementLike} */ (this.containerEl.children[1]);
   container.empty();
   container.addClass('apple-converter-container');
@@ -126,14 +124,12 @@ async onOpen() {
   this.landingGateActive = true;
   this.landingGateUserInteracted = false;
   unbindLandingArmListener(this);
-  const armListener = (/** @type {Event | undefined} */ event) => {
+  const armListener = () => {
     this.landingGateUserInteracted = true;
     unbindLandingArmListener(this);
     if (this.landingGateActive && this.lastActiveFile) {
       this.landingGateActive = false;
-      const target = /** @type {{ closest?: (selector: string) => unknown } | null} */ (event?.target || null);
-      const isModeButtonClick = Boolean(target && typeof target.closest === 'function' && target.closest('.apple-preview-mode-segment'));
-      if (!isModeButtonClick && this.converter && typeof this.convertCurrent === 'function') {
+      if (this.converter && typeof this.convertCurrent === 'function') {
         this.convertCurrent(true);
       }
     }
@@ -191,10 +187,6 @@ registerActiveFileChange() {
       const activeView = context.view;
       if (context.file) {
         this.lastActiveFile = context.file;
-        const nextSourcePath = context.file.path || '';
-        if (nextSourcePath && nextSourcePath !== this.lastResolvedSourcePath) {
-          this.markAiLayoutSourceSwitch(nextSourcePath);
-        }
       }
       if (context.file && this.converter) {
         // Landing 门控：占位页保留到用户真正点开一篇笔记为止。
@@ -310,46 +302,6 @@ setPreviewLoading(active, text = '正在渲染预览...') {
   }
   this.previewContainer.removeClass('apple-preview-loading');
   delete this.previewContainer.dataset.loadingText;
-}
-,
-
-markAiLayoutSourceSwitch(sourcePath = '') {
-  if (!sourcePath) return;
-  this.aiLayoutSourceSwitchPath = sourcePath;
-  this.aiLayoutStaleSuppressPath = sourcePath;
-  this.aiLayoutStaleSuppressUntil = Date.now() + AI_LAYOUT_SOURCE_SWITCH_STALE_SUPPRESS_MS;
-  if (this.aiLayoutStaleSuppressTimer) {
-    window.clearTimeout(this.aiLayoutStaleSuppressTimer);
-  }
-  this.aiLayoutStaleSuppressTimer = window.setTimeout(() => {
-    this.aiLayoutStaleSuppressTimer = null;
-    if (
-      this.aiLayoutStaleSuppressPath === sourcePath
-      && Date.now() >= this.aiLayoutStaleSuppressUntil
-    ) {
-      this.aiLayoutStaleSuppressPath = '';
-      this.aiLayoutStaleSuppressUntil = 0;
-    }
-    if (this.shouldSyncAiLayoutUi()) {
-      this.refreshAiLayoutPanel();
-    }
-  }, AI_LAYOUT_SOURCE_SWITCH_STALE_SUPPRESS_MS + 40);
-}
-,
-
-completeAiLayoutSourceSwitch(sourcePath = '') {
-  if (sourcePath && this.aiLayoutSourceSwitchPath === sourcePath) {
-    this.aiLayoutSourceSwitchPath = '';
-  }
-}
-,
-
-isAiLayoutStaleSuppressedForPath(sourcePath = '') {
-  if (!sourcePath || this.aiLayoutStaleSuppressPath !== sourcePath) return false;
-  if (Date.now() < this.aiLayoutStaleSuppressUntil) return true;
-  this.aiLayoutStaleSuppressPath = '';
-  this.aiLayoutStaleSuppressUntil = 0;
-  return false;
 }
 ,
 
@@ -648,10 +600,7 @@ async renderMarkdownForPreview(markdown, sourcePath) {
  * @returns {Promise<string>}
  */
 async deriveNativePreviewHtml(html) {
-  return this.applyCustomCss(html, {
-    target: 'preview',
-    layoutMode: 'native',
-  });
+  return this.applyCustomCss(html, { target: 'preview' });
 }
 ,
 
@@ -666,10 +615,6 @@ async refreshCustomCssPreview() {
   const articleSourceHash = this.lastResolvedSourceHash;
 
   if (!baseHtml) return false;
-  if (this.aiPreviewApplied) {
-    await this.applyCustomCss(baseHtml, { target: 'preview', layoutMode: 'ai' });
-    return false;
-  }
 
   const scrollTop = this.previewContainer?.scrollTop || 0;
   const html = await this.deriveNativePreviewHtml(baseHtml);
@@ -677,8 +622,6 @@ async refreshCustomCssPreview() {
     generation !== this.customCssRefreshGeneration
     || baseHtml !== this.baseRenderedHtml
     || articleSourceHash !== this.lastResolvedSourceHash
-    || this.aiPreviewApplied
-    || (this.previewMode || 'article') !== 'article'
   ) {
     return false;
   }
@@ -689,29 +632,26 @@ async refreshCustomCssPreview() {
     this.previewContainer.scrollTop = scrollTop;
     this.previewContainer.addClass('apple-has-content');
   }
-  this.syncPreviewPresentationMode();
   return true;
 }
 ,
 
 /**
- * 按目标和布局模式应用一次自定义 CSS。
+ * 按目标应用一次自定义 CSS。
  * @param {string} html
- * @param {{ target?: 'preview'|'wechat-copy'|'wechat-draft'|'multi-platform', layoutMode?: 'native'|'ai' }} [options]
+ * @param {{ target?: 'preview'|'wechat-copy'|'wechat-draft' }} [options]
  * @returns {Promise<string>}
  */
 async applyCustomCss(html, options = {}) {
   if (!html) return html;
   const target = options.target || 'preview';
-  const layoutMode = options.layoutMode || (this.aiPreviewApplied ? 'ai' : 'native');
   if (!this.plugin?.settings?.enableCustomCss) {
     this._customCssLastValidBySource.clear();
   }
-  const shouldApply = layoutMode === 'native'
-    && ['preview', 'wechat-copy', 'wechat-draft'].includes(target);
+  const shouldApply = ['preview', 'wechat-copy', 'wechat-draft'].includes(target);
   if (!shouldApply) {
     this.customCssStatus = {
-      state: layoutMode === 'ai' ? 'ai-skipped' : 'target-skipped',
+      state: 'target-skipped',
       sourceKind: '',
       sourcePath: '',
       diagnostics: [],
@@ -809,15 +749,9 @@ updateCurrentDoc() {
     this.containerEl.style.setProperty('--apple-header-height', h + 'px');
   }
 
-  this.updateAiToolbarState();
-
-  // 三模式操作按钮显隐统一由 panel-shell 的集中方法管理（B02 ①）
+  // 操作按钮显隐统一由 panel-shell 的集中方法管理。
   if (typeof this.applyModeActionVisibility === 'function') {
     this.applyModeActionVisibility();
-  } else if (this.previewMode === 'sticker') {
-    if (this.copyBtn && typeof this.copyBtn.classList === 'object') {
-      this.copyBtn.classList.add('hidden');
-    }
   } else if (this.copyBtn && typeof this.copyBtn.classList === 'object') {
     this.copyBtn.classList.remove('hidden');
   }
@@ -839,12 +773,7 @@ setPlaceholder() {
   const steps = content.createEl('div', { cls: 'apple-steps' });
   steps.createEl('div', { text: '1. 打开或点击任意 Markdown 笔记' });
   steps.createEl('div', { text: '2. 预览微信公众号排版' });
-  steps.createEl('div', { text: '3. 一键复制或同步到微信、飞书、小红书等平台' });
-
-  content.createEl('p', {
-    text: '注：此面板仅预览微信排版。同步至飞书、小红书等平台直接以源 Markdown 笔记为准。',
-    cls: 'apple-placeholder-note'
-  });
+  steps.createEl('div', { text: '3. 一键复制，或同步到公众号草稿箱' });
 }
 ,
 
@@ -885,14 +814,6 @@ getMissingRenderNotice() {
 ,
 
 async convertCurrent(silent = false, options = {}) {
-  if (this.previewMode === 'sticker') {
-    this.renderStickerPreview();
-    return;
-  }
-  if (this.previewMode === 'card') {
-    this.scheduleCardPreviewUpdate();
-    return;
-  }
   const {
     showLoading = false,
     loadingText = '正在渲染预览...',
@@ -954,7 +875,6 @@ async convertCurrent(silent = false, options = {}) {
 
   if (!markdown.trim()) {
     if (!silent) new Notice('当前文件内容为空');
-    this.completeAiLayoutSourceSwitch(sourcePath);
     if (showLoading && this.loadingGeneration === generation) {
       if (this.loadingVisibilityTimer) {
         window.clearTimeout(this.loadingVisibilityTimer);
@@ -970,17 +890,12 @@ async convertCurrent(silent = false, options = {}) {
     const baseHtml = await this.renderMarkdownForPreview(markdown, sourcePath);
     const html = await this.deriveNativePreviewHtml(baseHtml);
 
-    // 提交守卫有两道：①仍是最新一轮文章渲染；②用户没有在渲染途中切到贴图/卡片模式。
-    // 少了第二道，一次在途的文章渲染落地时会把新模式的预览覆盖回文章排版——
-    // 贴图模式尤其明显：它的渲染是快路径，先画出来，随后被慢一步的文章结果压掉。
-    if (generation !== this.renderGeneration || (this.previewMode || 'article') !== 'article') return;
+    // 提交守卫：只有仍是最新一轮渲染时才落地，避免在途的旧渲染覆盖新结果。
+    if (generation !== this.renderGeneration) return;
 
-    // 只有渲染成功并且仍是最新一轮渲染时，才提交当前文章源。
-    // 这样切换文章时 AI 面板不会在渲染中途用临时 hash 误判缓存状态。
     this.lastResolvedMarkdown = markdown;
     this.lastResolvedSourcePath = sourcePath;
     this.lastResolvedSourceHash = String(this.simpleHash(markdown));
-    this.completeAiLayoutSourceSwitch(sourcePath);
 
     this.baseRenderedHtml = baseHtml;
     this.currentHtml = html;
@@ -995,46 +910,18 @@ async convertCurrent(silent = false, options = {}) {
     this.previewContainer.scrollTop = scrollTop;
 
     this.previewContainer.addClass('apple-has-content'); // 添加内容状态类
-    this.syncPreviewPresentationMode();
     this.updateCurrentDoc();
-    if (this.shouldSyncAiLayoutUi()) {
-      const activeSelection = this.getCurrentAiLayoutSelection();
-      let layoutState = null;
-      if (sourcePath && typeof this.plugin?.getArticleLayoutState === 'function') {
-        layoutState = this.plugin.getArticleLayoutState(sourcePath, activeSelection);
-      }
-      const canReuseAiLayout = !!(
-        this.aiPreviewApplied
-        && layoutState?.layoutJson?.blocks?.length
-        && this.lastResolvedSourceHash
-        && layoutState.sourceHash === this.lastResolvedSourceHash
-      );
-      if (canReuseAiLayout) {
-        this.applyAiLayoutToPreview();
-      } else if (this.aiPreviewApplied) {
-        this.aiPreviewApplied = false;
-        this.syncPreviewPresentationMode();
-      }
-      this.refreshAiLayoutPanel();
-    }
     if (!silent) new Notice('转换成功！');
 
   } catch (error) {
     console.error('转换失败:', error);
-    // 失败态同样是「文章模式的呈现」，切到贴图/卡片后不得再落地（否则预览被渲染失败占位符顶掉）。
-    if (generation !== this.renderGeneration || (this.previewMode || 'article') !== 'article') return;
+    if (generation !== this.renderGeneration) return;
 
     this.currentHtml = null;
     this.baseRenderedHtml = null;
-    this.aiPreviewApplied = false;
-    this.completeAiLayoutSourceSwitch(sourcePath);
-    this.syncPreviewPresentationMode();
     this.lastRenderError = toReadableError(error).message || '未知渲染错误';
     this.showRenderFailurePlaceholder(this.lastRenderError);
     this.updateCurrentDoc();
-    if (this.shouldSyncAiLayoutUi()) {
-      this.refreshAiLayoutPanel();
-    }
 
     const noticeKey = `${sourcePath || ''}:${this.lastRenderError}`;
     if (!silent || this.lastRenderFailureNoticeKey !== noticeKey) {
@@ -1066,10 +953,6 @@ onResize() {
   if (this.landingGateActive) return;
 
   this.resizeTimeout = window.setTimeout(() => {
-    if (this.previewMode === 'card') {
-      this.refitCardPreviewZoom?.();
-      return;
-    }
     this.convertCurrent(true);
   }, 300);
 },
@@ -1078,7 +961,6 @@ async onClose() {
   if (this.activeLeafRenderTimer) { window.clearTimeout(this.activeLeafRenderTimer); this.activeLeafRenderTimer = null; }
   if (this.loadingVisibilityTimer) { window.clearTimeout(this.loadingVisibilityTimer); this.loadingVisibilityTimer = null; }
   if (this.sidePaddingPreviewTimer) { window.clearTimeout(this.sidePaddingPreviewTimer); this.sidePaddingPreviewTimer = null; }
-  if (this.aiLayoutStaleSuppressTimer) { window.clearTimeout(this.aiLayoutStaleSuppressTimer); this.aiLayoutStaleSuppressTimer = null; }
   if (this.resizeTimeout) { window.clearTimeout(this.resizeTimeout); this.resizeTimeout = null; }
   if (this._modeRenderTimer) { window.clearTimeout(this._modeRenderTimer); this._modeRenderTimer = null; }
   // Landing 门控的臂动监听随视图关闭一并摘除
@@ -1104,18 +986,9 @@ async onClose() {
   }
   this.expectedEditorScrollTop = null;
   this.expectedPreviewScrollTop = null;
-  // 卡片会话与资源随视图生命周期释放（B01/B02）
-  if (typeof this.disposeCardPreview === 'function') {
-    this.disposeCardPreview();
-  }
-  // 卡片导出弹窗 DOM 与键盘监听随视图释放（B05；任务生命周期由会话 dispose 负责）
-  if (typeof this.disposeCardExportModal === 'function') {
-    this.disposeCardExportModal();
-  }
   this.previewContainer?.empty();
   this.closeTransientPanels();
-  this.previewMode = 'article';
-  this.aiLayoutBtn = null;
+  this.settingsBtn = null;
   this.settingsBtn = null;
   // 清理文章状态缓存
   if (this.articleStates) this.articleStates.clear();
@@ -1124,22 +997,6 @@ async onClose() {
   if (this.coverUploadCache) this.coverUploadCache.clear();
   if (this.videoUploadCache) this.videoUploadCache.clear();
   if (this.mermaidImageCache) this.mermaidImageCache.clear();
-  this._cardAiImageHistory = null;
-  if (this.stickerUiStates) {
-    for (const state of this.stickerUiStates.values()) {
-      if (!state?.objectUrls) continue;
-      for (const objectUrl of state.objectUrls) {
-        window.URL.revokeObjectURL(objectUrl);
-      }
-      state.objectUrls.clear();
-    }
-    this.stickerUiStates.clear();
-  }
-  if (this.stickerUploadCache) {
-    this.stickerUploadCache.clear();
-  }
-  this.stickerModalGeneration = (this.stickerModalGeneration || 0) + 1;
-  this.sessionStickerSourcePath = '';
 
   // 撤锁要放在最后：同侧栏若还有本插件的其它标签页，它会自己保住这条下限。
   unlockPaneMinWidth(this);

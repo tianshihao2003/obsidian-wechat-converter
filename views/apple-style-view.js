@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`./apple-style-view-shared.js`、`./converter/core.js`、`./converter/settings-panel.js`、`./converter/panel-shell.js`、`./converter/sticker-preview.js`、`./publish-modal/publish-context.js`、`./publish-modal/wechat.js`。
+关键依赖：`./apple-style-view-shared.js`、`./converter/core.js`、`./converter/settings-panel.js`、`./converter/panel-shell.js`、`./publish-modal/publish-context.js`、`./publish-modal/wechat.js`。
 
 ## 维护规则
 
@@ -29,17 +29,6 @@ import { ItemView } from './apple-style-view-shared.js';
 import { coreMethods } from './converter/core.js';
 import { settingsPanelMethods } from './converter/settings-panel.js';
 import { panelShellMethods } from './converter/panel-shell.js';
-import { stickerPreviewMethods } from './converter/sticker-preview.js';
-import { cardPreviewMethods } from './converter/card-preview.js';
-import { cardPageSelectionMethods } from './converter/card-page-selection.js';
-import { cardPreviewDiagnosticsMethods } from './converter/card-preview-diagnostics.js';
-import { cardSettingsMethods } from './converter/card-settings.js';
-import { cardExportBridgeMethods } from './converter/card-export-bridge.js';
-import { cardPublishBridgeMethods } from './converter/card-publish-bridge.js';
-import { cardExportMethods } from './converter/card-export-modal.js';
-import { cardExportModalViewMethods } from './converter/card-export-modal-view.js';
-import { aiLayoutPanelMethods } from './converter/ai-layout-panel.js';
-import { aiLayoutDebugMethods } from './converter/ai-layout-debug.js';
 import { clipboardMethods } from './converter/clipboard.js';
 import { mathExportMethods } from './converter/math-export.js';
 import { publishContextMethods } from './publish-modal/publish-context.js';
@@ -65,48 +54,6 @@ class AppleStyleView extends ItemView {
     this.theme = null;
     /** @type {TFileLike | null} */
     this.lastActiveFile = null;
-    /** @type {'article' | 'sticker' | 'card'} */
-    this.previewMode = 'article';
-    /**
-     * Landing 门控：每次 onOpen 置 true，占位页（Landing Page）保留到用户
-     * 真正点开一篇 Markdown 笔记（active-leaf-change 带回笔记 leaf）为止。
-     * 没有它，焦点切到侧栏触发的 leaf 事件会经 getActiveFile 回落立刻渲染，
-     * 占位页一闪而过。用户点击笔记或任何主动渲染后解除。
-     * @type {boolean}
-     */
-    this.landingGateActive = false;
-    /**
-     * 门控解除要求「真实用户交互」：Obsidian 在侧栏展开/布局归位时会补发
-     * leaf 事件或 resize，纯自动事件不允许清门控顶掉占位页；
-     * 指针按下或键盘按键（含快捷键切换笔记）即视为真实用户交互。
-     * @type {boolean}
-     */
-    this.landingGateUserInteracted = false;
-    /** @type {(() => void) | null} */
-    this.landingPointerArmListener = null;
-    /** @type {StickerPreviewDataLike | null} */
-    this.previewStickerData = null;
-    /** @type {boolean} */
-    this.insertStickerImageIndex = false;
-    /**
-     * 贴图模式的按笔记交互状态：拖拽后的顺序与被排除的图片。
-     * 只影响这次发布，不会改写笔记正文。
-     * @type {Map<string, {
-     *   order: string[],
-     *   removedKeys: string[],
-     *   manualItems: object[],
-     *   undoItems: object[],
-     *   imageListExpanded?: boolean,
-     *   objectUrls: Set<string>
-     * }>}
-     */
-    this.stickerUiStates = new Map();
-    /** @type {Map<string, string>} */
-    this.stickerUploadCache = new Map();
-    /** @type {string} */
-    this.sessionStickerSourcePath = '';
-    /** @type {number} */
-    this.stickerModalGeneration = 0;
     /** @type {string | null} */
     this.sessionCoverBase64 = ''; // 本次文章的临时封面
     /** @type {string} */
@@ -188,14 +135,6 @@ class AppleStyleView extends ItemView {
     this.lastResolvedSourcePath = '';
     /** @type {string} */
     this.lastResolvedSourceHash = '';
-    /** @type {string} */
-    this.aiLayoutSourceSwitchPath = '';
-    /** @type {string} */
-    this.aiLayoutStaleSuppressPath = '';
-    /** @type {number} */
-    this.aiLayoutStaleSuppressUntil = 0;
-    /** @type {number | null} */
-    this.aiLayoutStaleSuppressTimer = null;
     /** @type {string | null} */
     this.baseRenderedHtml = null;
     /** @type {Map<string, CompiledCustomCssLike>} */
@@ -210,13 +149,7 @@ class AppleStyleView extends ItemView {
       matchedRuleCount: 0,
       matchedElementCount: 0,
     };
-    /** @type {boolean} */
-    this.aiPreviewApplied = false;
-    this.aiLayoutBtn = null;
     this.settingsBtn = null;
-    this.aiLayoutDebugMode = '';
-    /** @type {Record<string, unknown> | null} */
-    this.aiLayoutActiveGenerationSelection = null;
     /** @type {ObsidianElementLike | null} */
     this.previewContainer = null;
     /** @type {ObsidianElementLike | null} */
@@ -234,76 +167,6 @@ class AppleStyleView extends ItemView {
     /** @type {((event: Event) => void) | null} */
     this.previewScrollListener = null;
     /** @type {ObsidianElementLike | null} */
-    this.aiLayoutOverlay = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutArea = null;
-    /** @type {ObsidianInputLike | null} */
-    this.aiLayoutFamilySelect = null;
-    /** @type {ObsidianInputLike | null} */
-    this.aiColorPaletteSelect = null;
-    /** @type {ObsidianInputLike | null} */
-    this.aiStylePackSelect = null;
-    /** @type {ObsidianInputLike | null} */
-    this.aiCustomColorInput = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiColorPaletteControls = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiColorPaletteGrid = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutStatus = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutStatusBadge = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutStatusBody = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutStatusText = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiCachedLayoutList = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutSummary = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiGenerateBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiRegenerateBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiResetBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiRestoreBlocksBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiResultSection = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutMetaNote = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiBlockList = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiAdvancedToggleBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiAdvancedBody = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutMetaChips = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiSchemaIssuePanel = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiViewJsonBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiViewErrorBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiDebugPanel = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiDebugPanelTitle = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiCopyPromptBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiCopyDebugBtn = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiDebugPanelBody = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutLoadingMask = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutLoadingSpinner = null;
-    /** @type {ObsidianElementLike | null} */
-    this.aiLayoutLoadingMaskText = null;
-    /** @type {ObsidianElementLike | null} */
     this.currentDocLabel = null;
     /** @type {ObsidianElementLike | null} */
     this.docTitleText = null;
@@ -315,22 +178,6 @@ class AppleStyleView extends ItemView {
     this.isCopying = false;
     /** @type {CaptionToggleStateLike | null} */
     this.captionToggleState = null;
-    /** @type {string} */
-    this.pendingAiLayoutFamily = '';
-    /** @type {string} */
-    this.pendingAiColorPalette = '';
-    /** @type {string} */
-    this.pendingAiStylePack = '';
-    /** @type {string} */
-    this.aiPrimaryActionMode = '';
-    /** @type {boolean} */
-    this.aiLayoutLoading = false;
-    /** @type {boolean} */
-    this.aiAdvancedOpen = false;
-    /** @type {string} */
-    this._sourceFirstRecoveryKey = '';
-    /** @type {{ blockKey: string, relativeTop: number, fallbackScrollTop: number } | null} */
-    this.aiLayoutPendingAnchor = null;
   }
 
 }
@@ -340,17 +187,6 @@ Object.assign(
   coreMethods,
   settingsPanelMethods,
   panelShellMethods,
-  stickerPreviewMethods,
-  cardPreviewMethods,
-  cardPageSelectionMethods,
-  cardPreviewDiagnosticsMethods,
-  cardSettingsMethods,
-  cardExportBridgeMethods,
-  cardPublishBridgeMethods,
-  cardExportMethods,
-  cardExportModalViewMethods,
-  aiLayoutPanelMethods,
-  aiLayoutDebugMethods,
   clipboardMethods,
   mathExportMethods,
   publishContextMethods,

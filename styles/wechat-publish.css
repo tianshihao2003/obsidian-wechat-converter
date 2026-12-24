@@ -531,8 +531,7 @@ div.modal.wechat-sync-shell-mobile div.modal-content.wechat-sync-modal-mobile {
   border-top: 1px solid var(--background-modifier-border);
 }
 
-.wechat-publish-shell .wechat-modal-buttons,
-.wechat-feishu-publish-shell .wechat-modal-buttons {
+.wechat-publish-shell .wechat-modal-buttons {
   position: sticky;
   bottom: -1px;
   z-index: 4;
@@ -540,13 +539,6 @@ div.modal.wechat-sync-shell-mobile div.modal-content.wechat-sync-modal-mobile {
   padding: 14px 0 0;
   border-top: none;
   background: var(--background-primary);
-}
-
-.wechat-feishu-publish-shell .wechat-modal-buttons {
-  position: static;
-  flex: 0 0 auto;
-  margin: 0;
-  padding-inline: 2px;
 }
 
 .wechat-modal-buttons button {
@@ -667,10 +659,6 @@ div.modal.wechat-sync-shell-mobile div.modal-content.wechat-sync-modal-mobile {
   max-height: min(74vh, 640px);
   overflow-y: auto;
   padding-top: 2px;
-}
-
-.wechat-publish-shell .modal-content.wechat-feishu-modal-content {
-  overflow: hidden;
 }
 
 .wechat-publish-shell .modal-content::-webkit-scrollbar {

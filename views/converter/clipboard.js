@@ -32,7 +32,6 @@ import {
   cleanHtmlForDraftService,
   transformVideosForClipboard,
   rasterizeSvgToPngBlob,
-  mapAppUrlImagesToAssetUrls,
   createHtmlContainer,
   htmlToText,
   setElementHtml,
@@ -54,10 +53,6 @@ import {
 } from '../apple-style-view-shared.js';
 import { stripUnresolvedVariableHighlights } from '../../services/frontmatter-interpolator.js';
 import { rasterizeEmbeddedSvgImagesForWechat } from '../../services/svg-rasterizer.js';
-import {
-  resolveMultiPlatformExportSanitizeOptions,
-  stripMultiPlatformUnsupportedElements,
-} from '../../services/multi-platform-html-cleaner.js';
 import { assertNoMathContainers } from '../../services/math-export.js';
 
 /**
@@ -294,188 +289,13 @@ async enhanceHtmlForWechatPublishing(root, _options = {}) {
 }
 ,
 
-async prepareHtmlForWechatDraft(html, options = {}) {
+async prepareHtmlForWechatDraft(html) {
   let processedHtml = html || '';
   const tempDiv = createHtmlContainer('div', processedHtml);
   if (!tempDiv) return '';
   await this.enhanceHtmlForWechatPublishing(tempDiv, { target: 'draft' });
-  processedHtml = await this.applyCustomCss(tempDiv.innerHTML, {
-    target: 'wechat-draft',
-    layoutMode: options.layoutMode || (this.aiPreviewApplied ? 'ai' : 'native'),
-  });
+  processedHtml = await this.applyCustomCss(tempDiv.innerHTML, { target: 'wechat-draft' });
   return processedHtml;
-}
-,
-
-async prepareHtmlForWechatsyncArticle(html, options = undefined) {
-  const tempDiv = createHtmlContainer('div', html || '');
-  if (!tempDiv) return '';
-  const sanitizeOptions = options && typeof options === 'object'
-    ? options
-    : resolveMultiPlatformExportSanitizeOptions(this);
-  stripMultiPlatformUnsupportedElements(tempDiv, sanitizeOptions);
-  await this.processImagesToDataURL(tempDiv);
-  await this.convertMathToDataUrls(tempDiv, { width: 760 });
-  assertNoMathContainers(tempDiv.innerHTML);
-  transformVideosForClipboard(tempDiv);
-  this.transformCodeBlocksForWechatsync(tempDiv);
-  return tempDiv.innerHTML;
-}
-,
-
-async prepareHtmlForWechatsyncArticleViaBridge(html, assets = [], options = undefined) {
-  const mapped = mapAppUrlImagesToAssetUrls(html || '', assets);
-  const tempDiv = createHtmlContainer('div', mapped);
-  if (!tempDiv) return '';
-  const sanitizeOptions = options && typeof options === 'object'
-    ? options
-    : resolveMultiPlatformExportSanitizeOptions(this);
-  stripMultiPlatformUnsupportedElements(tempDiv, sanitizeOptions);
-  assertNoMathContainers(tempDiv.innerHTML);
-  transformVideosForClipboard(tempDiv);
-  this.transformCodeBlocksForWechatsync(tempDiv);
-  return tempDiv.innerHTML;
-}
-,
-
-async generateCoverThumbnailFromAsset(asset) {
-  try {
-    if (!asset || typeof asset !== 'object') return '';
-    const base64 = typeof asset.base64 === 'string' ? asset.base64 : '';
-    const mimeType = typeof asset.mimeType === 'string' ? asset.mimeType : '';
-    if (!base64 || !mimeType) return '';
-    // GIFs would lose animation if we re-encode to JPEG; skip and let
-    // the extension fall back to its local-thumbnail path (which can
-    // keep the first frame). Plugin keeps the implementation small.
-    if (mimeType === 'image/gif') return '';
-
-    const sourceDataUrl = `data:${mimeType};base64,${base64}`;
-    const image = /** @type {HTMLImageElement} */ (await new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('image_decode_failed'));
-      img.src = sourceDataUrl;
-    }));
-
-    const naturalW = image.naturalWidth || image.width || 0;
-    const naturalH = image.naturalHeight || image.height || 0;
-    if (!naturalW || !naturalH) return '';
-
-    const MAX_DIM = 256;
-    const scale = Math.min(1, MAX_DIM / Math.max(naturalW, naturalH));
-    const targetW = Math.max(1, Math.round(naturalW * scale));
-    const targetH = Math.max(1, Math.round(naturalH * scale));
-
-    const activeDocument = getActiveDocumentCompat();
-    if (!activeDocument) return '';
-    const canvas = activeDocument.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-    ctx.drawImage(image, 0, 0, targetW, targetH);
-
-    const MAX_BYTES = 8 * 1024;
-    // The data URL prefix `data:image/jpeg;base64,` adds ~22 bytes; we
-    // compare the whole string length against MAX_BYTES, accepting
-    // that the prefix counts toward the budget (negligible).
-    for (const quality of [0.7, 0.55, 0.4]) {
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
-      if (typeof dataUrl === 'string' && dataUrl.length <= MAX_BYTES) {
-        return dataUrl;
-      }
-    }
-    // Even the lowest quality is too big; return empty so the
-    // extension does the local fallback instead of carrying a payload
-    // that bloats `chrome.storage.local`.
-    return '';
-  } catch (err) {
-    console.warn('[Wechatsync] generateCoverThumbnailFromAsset failed', err);
-    return '';
-  }
-}
-,
-
-extractCodeTextForWechatsync(block) {
-  const codePre = block?.querySelector?.('pre');
-  if (!codePre) return '';
-
-  const sectionNodes = /** @type {HTMLElement[]} */ (Array.from(codePre.querySelectorAll('section')));
-  const codeLinesNode = sectionNodes
-    .filter((node) => {
-      const style = (node.getAttribute('style') || '').toLowerCase();
-      return style.includes('white-space:nowrap') || style.includes('white-space: nowrap');
-    })
-    .sort((a, b) => {
-      /** @param {HTMLElement} node */
-      const score = (node) => {
-        const html = node.innerHTML || '';
-        return (html.includes('<br') ? 10000 : 0) + (node.textContent || '').length;
-      };
-      return score(b) - score(a);
-    })[0];
-
-  if (codeLinesNode) {
-    return (codeLinesNode.innerHTML || '')
-      .split(/<br\s*\/?>/i)
-      .map((lineHtml) => {
-        return htmlToText(lineHtml || '').replace(/\u00a0/g, ' ');
-      })
-      .join('\n');
-  }
-
-  const codeEl = codePre.querySelector('code');
-  return ((codeEl ? codeEl.textContent : codePre.textContent) || '').replace(/\u00a0/g, ' ');
-}
-,
-
-transformCodeBlocksForWechatsync(root) {
-  if (!root) return;
-
-  const codeBlocks = /** @type {HTMLElement[]} */ (Array.from(root.querySelectorAll('.code-snippet__fix')));
-  codeBlocks.forEach((block) => {
-    const codeText = this.extractCodeTextForWechatsync(block);
-
-    const activeDocument = getActiveDocumentCompat();
-    if (!activeDocument) return;
-    const pre = activeDocument.createElement('pre');
-    pre.setAttribute('style', [
-      'display:block !important',
-      'width:100% !important',
-      'max-width:100% !important',
-      'margin:14px 0 !important',
-      'padding:12px 14px !important',
-      'box-sizing:border-box !important',
-      'background:#f6f8fa !important',
-      'border:1px solid #e5e7eb !important',
-      'border-radius:8px !important',
-      'overflow-x:auto !important',
-      'overflow-y:hidden !important',
-      '-webkit-overflow-scrolling:touch !important',
-      "font-family:'SF Mono',Consolas,Monaco,monospace !important",
-      'font-size:13px !important',
-      'line-height:1.65 !important',
-      'color:#24292f !important',
-      'text-indent:0 !important',
-      'white-space:pre !important',
-    ].join(';'));
-
-    const code = activeDocument.createElement('code');
-    code.setAttribute('style', [
-      'display:block !important',
-      'margin:0 !important',
-      'padding:0 !important',
-      'background:transparent !important',
-      'color:#24292f !important',
-      'font:inherit !important',
-      'line-height:inherit !important',
-      'white-space:pre !important',
-      'text-indent:0 !important',
-    ].join(';'));
-    code.textContent = codeText;
-    pre.appendChild(code);
-    block.replaceWith(pre);
-  });
 }
 ,
 
@@ -601,10 +421,7 @@ async copyHTML() {
 
     await this.enhanceHtmlForWechatPublishing(tempDiv, { target: 'copy' });
 
-    const exportHtml = await this.applyCustomCss(tempDiv.innerHTML, {
-      target: 'wechat-copy',
-      layoutMode: exportSource.layoutMode,
-    });
+    const exportHtml = await this.applyCustomCss(tempDiv.innerHTML, { target: 'wechat-copy' });
     tempDiv = createHtmlContainer('div', exportHtml);
     if (!tempDiv) throw new Error('无法应用公众号样式');
 

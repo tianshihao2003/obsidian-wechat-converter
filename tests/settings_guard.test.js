@@ -220,60 +220,53 @@ describe('Settings Safety Guard & Obsidian Compatibility (Phase A)', () => {
   // TC-07: 实体级凭据防清空与意图核验
   it('TC-07: prevents accidental credential downgrade without explicit entity intent, but permits target entity intent', async () => {
     const diskSettings = {
-      ai: {
-        providers: [
-          { id: 'p1', name: 'OpenAI', apiKey: 'sk-123' },
-          { id: 'p2', name: 'Claude', apiKey: 'sk-456' },
-        ],
-      },
       wechatAccounts: [
-        { id: 'acc1', name: 'Official', appSecret: 'wx-sec' },
+        { id: 'acc1', name: 'Official', appId: 'wx-app-1', appSecret: 'wx-sec' },
+        { id: 'acc2', name: 'Backup', appId: 'wx-app-2', appSecret: 'wx-sec-2' },
       ],
-      feishuSync: { appSecret: 'feishu-sec' },
-      multiPlatformSync: { token: 'bridge-token' },
     };
 
-    // 1. 无 intent 清空 p1 的 API Key -> 拦截
+    // 1. 无 intent 清空 acc1 的 AppSecret -> 拦截
     const draftWithoutKey = JSON.parse(JSON.stringify(diskSettings));
-    draftWithoutKey.ai.providers[0].apiKey = '';
+    draftWithoutKey.wechatAccounts[0].appSecret = '';
     const resBlocked = checkCredentialDowngrade(diskSettings, draftWithoutKey, {});
     expect(resBlocked.isDowngrade).toBe(true);
 
-    // 2. 意图实体类型错误 -> 拦截
+    // 2. 意图 targetId 不匹配 -> 拦截
     const resWrongEntity = checkCredentialDowngrade(diskSettings, draftWithoutKey, {
       action: 'clear_credential',
       entityType: 'wechat_account',
-      targetId: 'p1',
-      fieldPath: 'apiKey',
+      targetId: 'acc2',
+      fieldPath: 'appSecret',
     });
     expect(resWrongEntity.isDowngrade).toBe(true);
 
     // 3. 意图与 targetId 完全匹配 -> 放行
     const resAllowed = checkCredentialDowngrade(diskSettings, draftWithoutKey, {
       action: 'clear_credential',
-      entityType: 'ai_provider',
-      targetId: 'p1',
-      fieldPath: 'apiKey',
+      entityType: 'wechat_account',
+      targetId: 'acc1',
+      fieldPath: 'appSecret',
     });
     expect(resAllowed.isDowngrade).toBe(false);
 
-    // 4. 携带明确意图删除 p1 -> 放行
-    const draftOnlyP2 = JSON.parse(JSON.stringify(diskSettings));
-    draftOnlyP2.ai.providers = [{ id: 'p2', name: 'Claude', apiKey: 'sk-456' }];
-    const resDeleteAllowed = checkCredentialDowngrade(diskSettings, draftOnlyP2, {
-      action: 'delete_ai_provider',
-      entityType: 'ai_provider',
-      targetId: 'p1',
+    // 4. 携带明确意图删除 acc1 -> 放行
+    const draftOnlyAcc2 = JSON.parse(JSON.stringify(diskSettings));
+    draftOnlyAcc2.wechatAccounts = [diskSettings.wechatAccounts[1]];
+    const resDeleteAllowed = checkCredentialDowngrade(diskSettings, draftOnlyAcc2, {
+      action: 'delete_wechat_account',
+      entityType: 'wechat_account',
+      targetId: 'acc1',
     });
     expect(resDeleteAllowed.isDowngrade).toBe(false);
 
-    // 5. 跨实体误删：携带 p1 删除意图，但把 p2 也删了 -> 拦截
+    // 5. 跨实体误删：携带 acc1 删除意图，但把 acc2 也删了 -> 拦截
     const draftNone = JSON.parse(JSON.stringify(diskSettings));
-    draftNone.ai.providers = [];
+    draftNone.wechatAccounts = [];
     const resCrossBlocked = checkCredentialDowngrade(diskSettings, draftNone, {
-      action: 'delete_ai_provider',
-      entityType: 'ai_provider',
-      targetId: 'p1',
+      action: 'delete_wechat_account',
+      entityType: 'wechat_account',
+      targetId: 'acc1',
     });
     expect(resCrossBlocked.isDowngrade).toBe(true);
   });
@@ -329,18 +322,9 @@ describe('Settings Safety Guard & Obsidian Compatibility (Phase A)', () => {
   });
 
   // TC-10: 实体删除修复默认引用不变量
-  it('TC-10: automatically repairs default ID invariants when deleting AI provider or WeChat account', async () => {
+  it('TC-10: automatically repairs default ID invariants when deleting a WeChat account', async () => {
     const plugin = new AppleStylePlugin();
     const initialSettings = {
-      ai: {
-        defaultProviderId: 'p1',
-        defaultImageProviderId: 'p2',
-        providers: [
-          { id: 'p1', name: 'P1', supportsText: true, supportsImage: false },
-          { id: 'p2', name: 'P2', supportsText: false, supportsImage: true },
-          { id: 'p3', name: 'P3', supportsText: true, supportsImage: true },
-        ],
-      },
       defaultAccountId: 'acc1',
       wechatAccounts: [
         { id: 'acc1', name: 'Acc1' },
@@ -361,17 +345,6 @@ describe('Settings Safety Guard & Obsidian Compatibility (Phase A)', () => {
     plugin._committedSettings = JSON.parse(JSON.stringify(initialSettings));
     plugin.settings = JSON.parse(JSON.stringify(initialSettings));
     plugin.saveData = vi.fn().mockResolvedValue(undefined);
-
-    // 删除默认文本 Provider p1
-    const delAiRes = await plugin.deleteAiProvider('p1');
-    expect(delAiRes.success).toBe(true);
-    expect(plugin.settings.ai.providers.some((p) => p.id === 'p1')).toBe(false);
-    expect(plugin.settings.ai.defaultProviderId).toBe('p2');
-
-    // 删除默认图像 Provider p2
-    const delAiImgRes = await plugin.deleteAiProvider('p2');
-    expect(delAiImgRes.success).toBe(true);
-    expect(plugin.settings.ai.defaultImageProviderId).toBe('p3');
 
     // 删除默认微信账号 acc1
     const delWxRes = await plugin.deleteWechatAccount('acc1');
@@ -514,16 +487,14 @@ describe('Settings Safety Guard & Obsidian Compatibility (Phase A)', () => {
     expect(appIdCheck.isDowngrade).toBe(true);
     expect(appIdCheck.reason).toContain('AppID 被意外清空');
 
-    // 3. 拦截飞书 AppID 静默清空
-    const feishuDisk = {
+    // 3. 已移除的飞书/多平台凭据不再参与守卫：清空它们不会被判为降级
+    const removedFeatureDisk = {
       feishuSync: { appId: 'cli_123', appSecret: 'feishu_sec' },
+      multiPlatformSync: { token: 'bridge-token' },
     };
-    const clearFeishuAppIdDraft = {
-      feishuSync: { appId: '', appSecret: 'feishu_sec' },
-    };
-    const feishuAppIdCheck = checkCredentialDowngrade(feishuDisk, clearFeishuAppIdDraft, {});
-    expect(feishuAppIdCheck.isDowngrade).toBe(true);
-    expect(feishuAppIdCheck.reason).toContain('飞书应用 ID 被意外清空');
+    const removedFeatureDraft = {};
+    const removedFeatureCheck = checkCredentialDowngrade(removedFeatureDisk, removedFeatureDraft, {});
+    expect(removedFeatureCheck.isDowngrade).toBe(false);
   });
 
   // TC-15: 磁盘空对象/非对象预检拦截 (P0-1 防空写)
@@ -586,7 +557,7 @@ describe('Settings Safety Guard & Obsidian Compatibility (Phase A)', () => {
     const plugin = new AppleStylePlugin();
     let currentDisk = JSON.stringify({
       theme: 'default',
-      feishuSync: { appId: 'app_1', folderToken: 'tok_1' },
+      cleanupSettings: { cleanupDirTemplate: 'dir_1', cleanupUseSystemTrash: true },
     });
     plugin.app = {
       vault: {
@@ -609,25 +580,25 @@ describe('Settings Safety Guard & Obsidian Compatibility (Phase A)', () => {
 
     // 局部持有子对象引用（如同设置 Tab 打开时）
     const initialRootRef = plugin.settings;
-    const localFeishuRef = plugin.settings.feishuSync;
+    const localNestedRef = plugin.settings.cleanupSettings;
 
-    // 第一次修改：修改 App ID 并保存
-    localFeishuRef.appId = 'app_2';
+    // 第一次修改：修改清理目录模板并保存
+    localNestedRef.cleanupDirTemplate = 'dir_2';
     const res1 = await plugin.saveSettings();
     expect(res1.success).toBe(true);
 
     // 验证根对象和子对象引用未被替换
     expect(plugin.settings).toBe(initialRootRef);
-    expect(plugin.settings.feishuSync).toBe(localFeishuRef);
+    expect(plugin.settings.cleanupSettings).toBe(localNestedRef);
 
-    // 第二次修改：修改 Folder Token 并再次保存
-    localFeishuRef.folderToken = 'tok_2';
+    // 第二次修改：修改回收站开关并再次保存
+    localNestedRef.cleanupUseSystemTrash = false;
     const res2 = await plugin.saveSettings();
     expect(res2.success).toBe(true);
 
     // 验证两次修改均成功持久化到磁盘
     const parsed = JSON.parse(currentDisk);
-    expect(parsed.feishuSync.appId).toBe('app_2');
-    expect(parsed.feishuSync.folderToken).toBe('tok_2');
+    expect(parsed.cleanupSettings.cleanupDirTemplate).toBe('dir_2');
+    expect(parsed.cleanupSettings.cleanupUseSystemTrash).toBe(false);
   });
 });

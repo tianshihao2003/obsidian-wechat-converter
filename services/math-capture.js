@@ -19,7 +19,7 @@
 
 ## 依赖
 
-关键依赖：`./dom-utils.js`、动态加载的 `./card-render-capture.js` 与
+关键依赖：`./dom-utils.js`、动态加载的 `./screenshot-capture.js` 与
 `./svg-rasterizer.js`。
 
 ## 维护规则
@@ -201,11 +201,10 @@ async function captureChtmlMath(element, options) {
     const capture = typeof options.captureMath === 'function'
       ? options.captureMath
       : async (target, captureOptions) => {
-        const { capturePage } = await import('./card-render-capture.js');
-        return capturePage(target, captureOptions);
+        const { captureElement } = await import('./screenshot-capture.js');
+        return captureElement(target, captureOptions);
       };
     const blob = await capture(wrapper, {
-      library: 'modern-screenshot',
       pixelRatio: Number(options.pixelRatio) || DEFAULT_MATH_PIXEL_RATIO,
       timeoutMs: Number(options.timeoutMs) || DEFAULT_MATH_CAPTURE_TIMEOUT_MS,
       signal: options.signal,

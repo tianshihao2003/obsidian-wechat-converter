@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `wechatSyncActionMethods`，用于微信、飞书或多平台发布流程的 UI 编排。
+输出 `wechatSyncActionMethods`，用于微信公众号草稿同步流程的 UI 编排。
 
 ## 定位
 
@@ -35,10 +35,6 @@ import {
   toReadableError,
   isRecord,
 } from '../apple-style-view-shared.js';
-import { createBodyStickerImageItem } from '../../services/sticker-image-items.js';
-import { resolveStickerMediaIds } from '../../services/sticker-media-resolver.js';
-import { getStickerPublishState } from '../../services/sticker-publish-state.js';
-import { syncStickerDraft } from '../../services/wechat-sync.js';
 
 const WECHAT_SYNC_SUCCESS_NOTICE = '同步成功！请前往微信公众号后台草稿箱查看';
 const WECHAT_UPDATE_SUCCESS_NOTICE = '更新成功！微信草稿已更新';
@@ -58,16 +54,8 @@ async onSyncToWechat() {
     return;
   }
 
-  const isStickerMode = this.previewMode === 'sticker';
-
-  // 贴图发布不依赖文章 HTML 渲染结果，只有文章模式需要这层拦截。
-  if (!isStickerMode && !this.currentHtml) {
+  if (!this.currentHtml) {
     new Notice(this.getMissingRenderNotice());
-    return;
-  }
-
-  if (isStickerMode) {
-    await this.onSyncStickerToWechat(account);
     return;
   }
 
@@ -98,13 +86,11 @@ async onSyncToWechat() {
         progressCallback,
         {
           cacheNamespace: account.id || '',
-          themeContext: this.buildMathCacheContext?.({ layoutMode: exportSource.layoutMode }) || '',
+          themeContext: this.buildMathCacheContext?.() || '',
           width: 800,
         },
       ),
-      prepareHtmlForDraft: (html) => this.prepareHtmlForWechatDraft(String(html || ''), {
-        layoutMode: exportSource.layoutMode,
-      }),
+      prepareHtmlForDraft: (html) => this.prepareHtmlForWechatDraft(String(html || '')),
       cleanHtmlForDraft: (html) => this.cleanHtmlForDraft(String(html || '')),
       cleanupConfiguredDirectory: (file) => this.cleanupConfiguredDirectory(isRecord(file) ? /** @type {TFileLike} */ (file) : null),
       getFirstImageFromArticle: () => this.getFirstImageFromArticle(),
@@ -205,69 +191,7 @@ async onSyncToWechat() {
       } : null
     });
   }
-}
-,
-
-async onSyncStickerToWechat(account) {
-  const notice = new Notice(`正在使用 ${account.name} 同步贴图...`, 0);
-
-  try {
-    // 以侧边栏最新的提取结果为准（含用户拖拽后的顺序与排除项）。
-    const sourcePath = typeof this.sessionStickerSourcePath === 'string'
-      ? this.sessionStickerSourcePath
-      : '';
-    const stickerData = await this.buildStickerData(sourcePath ? { sourcePath } : {});
-    const imageItems = Array.isArray(stickerData.imageItems)
-      ? stickerData.imageItems
-      : (Array.isArray(stickerData.images) ? stickerData.images : [])
-        .map((src) => createBodyStickerImageItem(src))
-        .filter(Boolean);
-    const content = typeof stickerData.content === 'string' ? stickerData.content : '';
-    const title = String(this.sessionTitle || stickerData.title || '未命名贴图').trim();
-
-    // 发送前重新使用与弹窗相同的状态模型校验，避免其他入口绕过按钮禁用状态。
-    const publishState = getStickerPublishState({
-      title,
-      content,
-      imageCount: imageItems.length,
-    });
-    if (!publishState.canSync) {
-      notice.hide();
-      new Notice(`${publishState.issueMessage}，请调整后再同步`);
-      return;
-    }
-
-    const api = new WechatAPI(account.appId, account.appSecret, this.plugin.settings.proxyUrl, this.plugin.settings.clientId);
-    if (!this.stickerUploadCache) this.stickerUploadCache = new Map();
-    const imageMediaIds = await resolveStickerMediaIds({
-      items: imageItems,
-      account,
-      api,
-      srcToBlob: (src) => this.srcToBlob(src),
-      cache: this.stickerUploadCache,
-      onProgress: (current, total) => {
-        notice.setMessage(`正在准备贴图图片 (${current}/${total})...`);
-      },
-    });
-
-    notice.setMessage('正在创建微信贴图草稿...');
-    await syncStickerDraft({
-      account,
-      api,
-      title,
-      content,
-      imageMediaIds,
-    });
-
-    notice.hide();
-    new Notice(WECHAT_SYNC_SUCCESS_NOTICE);
-  } catch (error) {
-    notice.hide();
-    console.error('Wechat Sticker Sync Error:', error);
-    const readableError = toReadableError(error);
-    new Notice(`贴图同步失败：${toSyncFriendlyMessage(readableError.message)}`, 10000);
-  }
-}
+},
 };
 
 export { wechatSyncActionMethods };

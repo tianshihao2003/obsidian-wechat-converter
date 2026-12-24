@@ -107,7 +107,6 @@ describe('Image swipe editor commands', () => {
     plugin.addRibbonIcon = () => {};
     plugin.addCommand = (command) => commands.push(command);
     plugin.addSettingTab = () => {};
-    plugin.startWechatSyncBridgeInBackground = () => {};
 
     await plugin.onload();
 

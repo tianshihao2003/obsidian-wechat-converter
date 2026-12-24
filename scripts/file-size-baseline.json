@@ -4,54 +4,28 @@
   "softLimit": 800,
   "files": {
     "converter.js": 1492,
-    "services/ai-layout/generation.js": 1030,
-    "services/ai-layout/prompt-context.js": 927,
     "services/article-image-assets.js": 1067,
-    "services/card-themes.js": 861,
-    "services/feishu-api.js": 801,
     "services/obsidian-triplet-renderer-images.js": 813,
     "services/obsidian-triplet-renderer.js": 946,
     "services/wechat-html-cleaner.js": 799,
-    "services/wechatsync-bridge.js": 1520,
-    "styles/ai-layout.css": 835,
-    "styles/multi-platform.css": 810,
-    "styles/wechat-settings.css": 797,
-    "views/converter/ai-layout-debug.js": 923,
-    "views/converter/ai-layout-panel.js": 1041,
-    "views/converter/core.js": 1157,
-    "views/settings/multi-platform-tab.js": 904
+    "styles/wechat-settings.css": 402,
+    "views/converter/core.js": 1014
   },
   "generatedBytes": {
-    "main.js": 2207000,
-    "services/ai-layout-runtime/generated-skills.js": 47423,
+    "main.js": 1300000,
     "services/generated-embedded-deps.js": 428120,
-    "styles.css": 299861
+    "styles.css": 118395
   },
   "waivers": {
     "main.js": {
-      "max": 2207000,
-      "reason": "修复未闭合 $$ 吞正文与价格文本误判，统一行内 dollar 公式边界判断，保留宿主 MathJax 导出链路所需的回归代码。",
-      "date": "2026-12-13"
-    },
-    "services/ai-layout-runtime/generated-skills.js": {
-      "max": 52200,
-      "reason": "AI 排版内置技能快照随技能库增长。预留约 10% 余量，避免每新增一个技能都触发上限告警。",
-      "date": "2026-10-16"
+      "max": 1300000,
+      "reason": "裁剪卡片/AI/飞书/多平台等已移除功能后主 bundle 从约 2.2MB 降至约 1.29MB；保留约 1.3MB 上限余量覆盖正常迭代。",
+      "date": "2026-12-24"
     },
     "services/generated-embedded-deps.js": {
       "max": 428120,
       "reason": "任务列表悬挂缩进统一为主题共享常量，嵌入式主题生成物同步增加约 114 字节。",
       "date": "2026-12-13"
-    },
-    "styles.css": {
-      "max": 300000,
-      "reason": "新增卡片模式公众号图片消息草稿弹窗（账号、标题/配文、页选择、进度与 uncertain 状态），在当前 ~289.4KB 基础上预留约 1% 余量。",
-      "date": "2026-12-12"
-    },
-    "views/converter/core.js": {
-      "max": 1157,
-      "reason": "视图生命周期只在这里：侧栏最小宽度锁必须在 onOpen/onClose 各加一行调用（含一行说明），能力本体已落在新文件 views/converter/pane-min-width.js。",
-      "date": "2026-10-20"
     }
   }
 }

@@ -1,7 +1,7 @@
 /*
 ## 核心功能
 
-集中维护微信贴图标题、图片和文案的数量限制。
+集中维护微信 newspic（图片消息）草稿接口的数量限制。
 
 ## 输入
 
@@ -14,7 +14,8 @@
 
 ## 定位
 
-位于 services/，是贴图流程的轻量边界常量模块；不负责内容提取、界面状态或网络请求。
+位于 services/，是微信图片消息接口的轻量边界常量模块；不负责内容提取、界面状态或网络请求。
+插件侧的贴图/卡片模式已在本 fork 移除，但 `wechat-api.js` 的图片消息草稿能力仍复用这些上限。
 
 ## 依赖
 
@@ -34,7 +35,6 @@ const STICKER_MAX_IMAGES = 20;
 
 /**
  * 微信图片消息（newspic）草稿标题的官方上限。
- * 贴图模式使用该上限；卡片发布在 card-publish-model.js 中采用更严格的 20 字产品上限。
  */
 const WECHAT_NEWSPIC_MAX_TITLE_LENGTH = 32;
 const STICKER_MAX_TITLE_LENGTH = WECHAT_NEWSPIC_MAX_TITLE_LENGTH;

@@ -496,50 +496,6 @@ describe('AppleStyleView native render + lifecycle', () => {
     expect(view.previewContainer.classList.contains('apple-has-content')).toBe(true);
   });
 
-  it('active leaf change should refresh AI panel only after preview render settles', async () => {
-    vi.useFakeTimers();
-    let activeLeafHandler;
-    let resolveRender;
-    const activeView = {
-      editor: { getValue: () => '# next' },
-      file: { path: 'fixtures/next.md', basename: 'next' },
-    };
-    const view = new AppleStyleView(null, { settings: {} });
-    view.previewContainer = createObsidianLikeElement();
-    view.converter = {};
-    view.aiLayoutOverlay = createObsidianLikeElement();
-    view.aiLayoutOverlay.addClass('visible');
-    view.app = {
-      workspace: {
-        getActiveViewOfType: vi.fn(() => activeView),
-        on: vi.fn((eventName, handler) => {
-          if (eventName === 'active-leaf-change') activeLeafHandler = handler;
-          return { eventName };
-        }),
-      },
-    };
-    view.registerEvent = vi.fn();
-    vi.spyOn(view, 'registerScrollSync').mockImplementation(() => {});
-    vi.spyOn(view, 'renderMarkdownForPreview').mockImplementation(() => new Promise((resolve) => {
-      resolveRender = () => resolve('<section><p>next</p></section>');
-    }));
-    const refreshSpy = vi.spyOn(view, 'refreshAiLayoutPanel').mockImplementation(() => {});
-
-    view.registerActiveFileChange();
-    await activeLeafHandler();
-
-    expect(view.renderMarkdownForPreview).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(view.renderMarkdownForPreview).toHaveBeenCalledWith('# next', 'fixtures/next.md');
-    expect(refreshSpy).not.toHaveBeenCalled();
-
-    resolveRender();
-    await vi.waitFor(() => {
-      expect(refreshSpy).toHaveBeenCalledTimes(1);
-    });
-    vi.clearAllTimers();
-  });
-
   it('scheduleSidePaddingPreview should debounce convertCurrent calls', async () => {
     vi.useFakeTimers();
     const view = new AppleStyleView(null, { settings: {} });
@@ -639,121 +595,6 @@ describe('AppleStyleView native render + lifecycle', () => {
     expect(view.currentHtml).toContain('# overridden');
   });
 
-  it('convertCurrent should not expose the new source hash before switched note rendering finishes', async () => {
-    const view = new AppleStyleView(null, { settings: {} });
-    view.previewContainer = createObsidianLikeElement();
-    view.lastResolvedSourcePath = 'fixtures/old.md';
-    view.lastResolvedMarkdown = '# old';
-    view.lastResolvedSourceHash = String(view.simpleHash('# old'));
-    view.app = {
-      workspace: {
-        getActiveFile: vi.fn(() => ({ path: 'fixtures/new.md', basename: 'new' })),
-        getActiveViewOfType: vi.fn(() => null),
-      },
-    };
-
-    let resolveRender;
-    vi.spyOn(view, 'renderMarkdownForPreview').mockImplementation(() => new Promise((resolve) => {
-      resolveRender = () => resolve('<section><p>new</p></section>');
-    }));
-
-    const renderPromise = view.convertCurrent(true, {
-      sourceOverride: {
-        markdown: '# new',
-        sourcePath: 'fixtures/new.md',
-      },
-    });
-
-    const pendingContext = view.getCurrentLayoutContext();
-    expect(pendingContext.sourcePath).toBe('fixtures/new.md');
-    expect(pendingContext.sourceHash).toBe('');
-    expect(pendingContext.isSourcePending).toBe(true);
-
-    resolveRender();
-    await renderPromise;
-
-    const settledContext = view.getCurrentLayoutContext();
-    expect(settledContext.sourceHash).toBe(String(view.simpleHash('# new')));
-    expect(settledContext.isSourcePending).toBe(false);
-  });
-
-  it('convertCurrent should skip AI panel refresh when AI UI is inactive', async () => {
-    const activeView = {
-      editor: { getValue: () => '# 普通预览' },
-      file: { path: 'fixtures/plain.md', basename: 'plain' },
-    };
-
-    const view = new AppleStyleView(null, {
-      settings: {
-        ai: {
-          enabled: true,
-          defaultStylePack: 'tech-green',
-          includeImagesInLayout: true,
-          requestTimeoutMs: 45000,
-          providers: [],
-          articleLayoutsByPath: {},
-        },
-      },
-      getArticleLayoutState: vi.fn(() => ({
-        sourceHash: '123',
-        layoutJson: { blocks: [{ type: 'hero', title: 'AI' }] },
-      })),
-    });
-    view.previewContainer = createObsidianLikeElement();
-    view.aiLayoutOverlay = createObsidianLikeElement();
-    view.app = {
-      workspace: {
-        getActiveViewOfType: vi.fn(() => activeView),
-      },
-    };
-    view.aiPreviewApplied = false;
-    view.aiLayoutLoading = false;
-
-    const refreshSpy = vi.spyOn(view, 'refreshAiLayoutPanel').mockImplementation(() => {});
-    vi.spyOn(view, 'renderMarkdownForPreview').mockResolvedValue('<section><p>plain</p></section>');
-
-    await view.convertCurrent(true);
-
-    expect(refreshSpy).not.toHaveBeenCalled();
-    expect(view.plugin.getArticleLayoutState).not.toHaveBeenCalled();
-  });
-
-  it('convertCurrent should refresh AI panel when AI panel is visible', async () => {
-    const activeView = {
-      editor: { getValue: () => '# AI 面板' },
-      file: { path: 'fixtures/ai.md', basename: 'ai' },
-    };
-
-    const view = new AppleStyleView(null, {
-      settings: {
-        ai: {
-          enabled: true,
-          defaultStylePack: 'tech-green',
-          includeImagesInLayout: true,
-          requestTimeoutMs: 45000,
-          providers: [],
-          articleLayoutsByPath: {},
-        },
-      },
-      getArticleLayoutState: vi.fn(() => null),
-    });
-    view.previewContainer = createObsidianLikeElement();
-    view.aiLayoutOverlay = createObsidianLikeElement();
-    view.aiLayoutOverlay.addClass('visible');
-    view.app = {
-      workspace: {
-        getActiveViewOfType: vi.fn(() => activeView),
-      },
-    };
-
-    const refreshSpy = vi.spyOn(view, 'refreshAiLayoutPanel').mockImplementation(() => {});
-    vi.spyOn(view, 'renderMarkdownForPreview').mockResolvedValue('<section><p>ai</p></section>');
-
-    await view.convertCurrent(true);
-
-    expect(refreshSpy).toHaveBeenCalled();
-  });
-
   it('onClose should clear active leaf/loading/side-padding timers', async () => {
     vi.useFakeTimers();
     const view = new AppleStyleView(null, { settings: {} });
@@ -763,7 +604,6 @@ describe('AppleStyleView native render + lifecycle', () => {
     view.scheduleActiveLeafRender();
     view.scheduleSidePaddingPreview(120);
     view.loadingVisibilityTimer = setTimeout(() => {}, 200);
-    view.aiLayoutStaleSuppressTimer = setTimeout(() => {}, 200);
 
     await view.onClose();
     await vi.runAllTimersAsync();
@@ -772,6 +612,5 @@ describe('AppleStyleView native render + lifecycle', () => {
     expect(view.activeLeafRenderTimer).toBeNull();
     expect(view.sidePaddingPreviewTimer).toBeNull();
     expect(view.loadingVisibilityTimer).toBeNull();
-    expect(view.aiLayoutStaleSuppressTimer).toBeNull();
   });
 });

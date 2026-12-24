@@ -81,7 +81,8 @@ function readSource(filePath) {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Missing dependency source file: ${filePath}`);
   }
-  return fs.readFileSync(filePath, 'utf8');
+  // Normalize CRLF to LF so the generated snapshot is byte-identical across platforms.
+  return fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
 }
 
 async function bundleThemeSource() {
@@ -94,7 +95,7 @@ async function bundleThemeSource() {
     target: 'es2020',
     legalComments: 'inline',
   });
-  return result.outputFiles[0].text;
+  return result.outputFiles[0].text.replace(/\r\n/g, '\n');
 }
 
 async function buildOutput() {

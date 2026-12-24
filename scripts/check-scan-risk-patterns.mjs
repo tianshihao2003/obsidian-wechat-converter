@@ -75,7 +75,6 @@ const IGNORED_DIRS = new Set([
 const IGNORED_FILES = new Set([
   'main.js',
   'services/generated-embedded-deps.js',
-  'services/ai-layout-runtime/generated-skills.js',
 ]);
 
 const NODE_BUILTIN_NAMES = [...new Set(builtinModules

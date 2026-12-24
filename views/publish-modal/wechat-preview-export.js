@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `wechatPreviewExportMethods`，用于微信、飞书或多平台发布流程的 UI 编排。
+输出 `wechatPreviewExportMethods`，用于微信公众号草稿同步流程的 UI 编排。
 
 ## 定位
 
@@ -26,16 +26,8 @@
 */
 
 import {
-  extractImageRefsFromHtml,
-  extractRenderedSectionFragments,
-  renderArticleLayoutHtml,
-  setElementHtml,
   Notice,
   getActiveDocumentCompat,
-  OBSIDIAN_PUBLISHER_PRO_URL,
-  OBSIDIAN_PUBLISHER_GUIDE_URL,
-  OBSIDIAN_PUBLISHER_EXTENSION_GUIDE_URL,
-  OBSIDIAN_PUBLISHER_BRIDGE_GUIDE_URL,
 } from '../apple-style-view-shared.js';
 
 /**
@@ -49,88 +41,25 @@ import {
 /** @type {WechatPreviewExportMethodsContract & ThisType<AppleStyleViewContract>} */
 const wechatPreviewExportMethods = {
 /**
- * @param {{ target?: 'wechat-copy'|'wechat-draft'|'multi-platform' }} [options]
+ * 返回当前可导出的文章 HTML（基础渲染结果）。
+ * @param {{ target?: 'wechat-copy'|'wechat-draft' }} [options]
  */
 resolveArticleHtmlSource(options = {}) {
   const { target } = options;
   const resolvedTarget = target || 'wechat-copy';
-  if (!['wechat-copy', 'wechat-draft', 'multi-platform'].includes(resolvedTarget)) {
+  if (!['wechat-copy', 'wechat-draft'].includes(resolvedTarget)) {
     return null;
   }
-  if (!this.aiPreviewApplied) {
-    if (!this.baseRenderedHtml) return null;
-    return {
-      html: this.baseRenderedHtml,
-      layoutMode: 'native',
-      sourceKind: 'base',
-    };
-  }
-
-  const context = this.getCurrentLayoutContext();
-  const state = this.getCurrentArticleLayoutState();
-  const visibleSnapshot = this.getVisibleAiLayoutSnapshot(state);
-  if (!state || !visibleSnapshot.layoutJson?.blocks?.length) {
-    return null;
-  }
-  if (context.sourceHash && state.sourceHash && context.sourceHash !== state.sourceHash) {
-    return null;
-  }
-
-  const imageRefs = extractImageRefsFromHtml(this.baseRenderedHtml || '');
-  const renderedSectionFragments = extractRenderedSectionFragments(this.baseRenderedHtml || '');
-  const renderLayout = this.getAiRenderLayoutJson(visibleSnapshot.layoutJson);
-  const html = renderArticleLayoutHtml(renderLayout, {
-    imageRefs,
-    mode: 'draft',
-    renderedSectionFragments,
-    colorPaletteOverride: this.getAiColorPaletteOverride(renderLayout?.resolved?.colorPalette || renderLayout?.stylePack),
-  });
-  if (!html) return null;
+  if (!this.baseRenderedHtml) return null;
   return {
-    html,
-    layoutMode: 'ai',
-    sourceKind: 'ai-export',
+    html: this.baseRenderedHtml,
+    sourceKind: 'base',
   };
 }
 ,
 
 getCurrentExportHtml() {
   return this.resolveArticleHtmlSource({ target: 'wechat-copy' })?.html || null;
-}
-,
-
-async restoreBasePreview() {
-  if (!this.baseRenderedHtml || !this.previewContainer) return;
-  const scrollTop = this.previewContainer.scrollTop;
-  try {
-    const html = await this.deriveNativePreviewHtml(this.baseRenderedHtml);
-    this.currentHtml = html;
-    this.aiPreviewApplied = false;
-    setElementHtml(this.previewContainer, html);
-    this.previewContainer.scrollTop = scrollTop;
-    this.previewContainer.addClass('apple-has-content');
-    this.syncPreviewPresentationMode();
-    this.refreshAiLayoutPanel();
-  } catch (error) {
-    console.warn('恢复普通预览失败，已回退基础主题:', error);
-    this.currentHtml = this.baseRenderedHtml;
-    this.aiPreviewApplied = false;
-    setElementHtml(this.previewContainer, this.baseRenderedHtml);
-    this.previewContainer.scrollTop = scrollTop;
-    this.previewContainer.addClass('apple-has-content');
-    this.syncPreviewPresentationMode();
-    this.refreshAiLayoutPanel();
-    new Notice('恢复普通预览时未能应用自定义 CSS，已显示基础主题。');
-  }
-}
-,
-
-syncPreviewPresentationMode() {
-  if (!this.previewContainer) return;
-  const hasAiPreview = this.aiPreviewApplied === true;
-  this.previewContainer.classList.toggle('apple-ai-preview-active', hasAiPreview);
-  const previewWrapper = this.previewContainer.closest('.apple-preview-wrapper');
-  previewWrapper?.classList.toggle('apple-ai-preview-active', hasAiPreview);
 }
 ,
 
@@ -201,20 +130,6 @@ openExternalUrl(url, options = {}) {
 }
 ,
 
-openPublisherProPage() {
-  return this.openExternalUrl(OBSIDIAN_PUBLISHER_PRO_URL);
-}
-,
-
-openPublisherGuidePage(section = '') {
-  if (section === 'bridge') {
-    return this.openExternalUrl(OBSIDIAN_PUBLISHER_BRIDGE_GUIDE_URL);
-  }
-  if (section === 'install-extension') {
-    return this.openExternalUrl(OBSIDIAN_PUBLISHER_EXTENSION_GUIDE_URL);
-  }
-  return this.openExternalUrl(OBSIDIAN_PUBLISHER_GUIDE_URL);
-}
 };
 
 export { wechatPreviewExportMethods };

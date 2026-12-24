@@ -44,7 +44,6 @@ function createView() {
   view.baseRenderedHtml = BASE_HTML;
   view.currentHtml = BASE_HTML;
   view.lastResolvedSourceHash = 'article-1';
-  view.aiPreviewApplied = false;
   return view;
 }
 
@@ -63,34 +62,25 @@ describe('custom CSS end-to-end', () => {
     expect(preview).toContain('color: rgb(232, 74, 74) !important');
 
     const source = view.resolveArticleHtmlSource({ target: 'wechat-draft' });
-    expect(source).toMatchObject({ html: BASE_HTML, layoutMode: 'native', sourceKind: 'base' });
-    const draft = await view.prepareHtmlForWechatDraft(source.html, {
-      layoutMode: source.layoutMode,
-    });
+    expect(source).toMatchObject({ html: BASE_HTML, sourceKind: 'base' });
+    const draft = await view.prepareHtmlForWechatDraft(source.html);
     expect(countPseudo(draft)).toBe(1);
   });
 
-  it('多平台使用干净 base，不消费已经套用 CSS 的 currentHtml', async () => {
+  it('草稿导出使用干净 base，不消费已经套用 CSS 的 currentHtml', async () => {
     const view = createView();
     view.currentHtml = await view.deriveNativePreviewHtml(BASE_HTML);
     expect(countPseudo(view.currentHtml)).toBe(1);
 
-    const source = view.resolveArticleHtmlSource({ target: 'multi-platform' });
-    expect(source).toMatchObject({ html: BASE_HTML, layoutMode: 'native', sourceKind: 'base' });
+    const source = view.resolveArticleHtmlSource({ target: 'wechat-draft' });
+    expect(source).toMatchObject({ html: BASE_HTML, sourceKind: 'base' });
     expect(countPseudo(source.html)).toBe(0);
     expect(source.html).not.toContain('rgb(232, 74, 74)');
   });
 
-  it('AI 模式明确跳过自定义 CSS', async () => {
+  it('未知导出目标返回 null', async () => {
     const view = createView();
-    view.aiPreviewApplied = true;
-    const html = '<section data-ai-layout="true"><p>AI 正文</p></section>';
-
-    await expect(view.applyCustomCss(html, {
-      target: 'wechat-copy',
-      layoutMode: 'ai',
-    })).resolves.toBe(html);
-    expect(view.customCssStatus.state).toBe('ai-skipped');
+    expect(view.resolveArticleHtmlSource({ target: 'multi-platform' })).toBeNull();
   });
 
   it('同一来源 CSS 暂时无效时继续使用当前会话上一份有效结果', async () => {

@@ -17,7 +17,7 @@
 
 ## 依赖
 
-依赖 `project-types.js` 中的全局 JSDoc 类型；与 `project-view-contracts-{card,publish,ai}.d.ts`、`project-view-method-contracts.d.ts` 接口合并。
+依赖 `project-types.js` 中的全局 JSDoc 类型；与 `project-view-contracts-publish.d.ts`、`project-view-method-contracts.d.ts` 接口合并。
 
 ## 维护规则
 
@@ -106,10 +106,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
     videoUploadCache: Map<string, unknown>;
     /** @type {Map<string, unknown>} */
     mermaidImageCache: Map<string, unknown>;
-    stickerUiStates: Map<string, StickerUiStateLike>;
-    stickerUploadCache: Map<string, string>;
-    sessionStickerSourcePath: string;
-    stickerModalGeneration: number;
     /** @type {number} */
     renderGeneration: number;
     /** @type {string} */
@@ -140,14 +136,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
     lastResolvedSourcePath: string;
     /** @type {string} */
     lastResolvedSourceHash: string;
-    /** @type {string} */
-    aiLayoutSourceSwitchPath: string;
-    /** @type {string} */
-    aiLayoutStaleSuppressPath: string;
-    /** @type {number} */
-    aiLayoutStaleSuppressUntil: number;
-    /** @type {number | null} */
-    aiLayoutStaleSuppressTimer: number | null;
     /** @type {string | null} */
     baseRenderedHtml: string | null;
     _themeGrid?: ObsidianElementLike | undefined;
@@ -173,13 +161,7 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
         matchedRuleCount: number;
         matchedElementCount: number;
     };
-    /** @type {boolean} */
-    aiPreviewApplied: boolean;
-    aiLayoutBtn: ObsidianElementLike;
     settingsBtn: ObsidianElementLike;
-    aiLayoutDebugMode: string;
-    /** @type {Record<string, unknown> | null} */
-    aiLayoutActiveGenerationSelection: Record<string, unknown> | null;
     /** @type {ObsidianElementLike | null} */
     previewContainer: ObsidianElementLike | null;
     /** @type {ObsidianElementLike | null} */
@@ -200,76 +182,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
     /** @type {((event: Event) => void) | null} */
     previewScrollListener: ((event: Event) => void) | null;
     /** @type {ObsidianElementLike | null} */
-    aiLayoutOverlay: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutArea: ObsidianElementLike | null;
-    /** @type {ObsidianInputLike | null} */
-    aiLayoutFamilySelect: ObsidianInputLike | null;
-    /** @type {ObsidianInputLike | null} */
-    aiColorPaletteSelect: ObsidianInputLike | null;
-    /** @type {ObsidianInputLike | null} */
-    aiStylePackSelect: ObsidianInputLike | null;
-    /** @type {ObsidianInputLike | null} */
-    aiCustomColorInput: ObsidianInputLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiColorPaletteControls: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiColorPaletteGrid: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutStatus: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutStatusBadge: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutStatusBody: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutStatusText: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiCachedLayoutList: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutSummary: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiGenerateBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiRegenerateBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiResetBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiRestoreBlocksBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiResultSection: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutMetaNote: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiBlockList: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiAdvancedToggleBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiAdvancedBody: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutMetaChips: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiSchemaIssuePanel: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiViewJsonBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiViewErrorBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiDebugPanel: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiDebugPanelTitle: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiCopyPromptBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiCopyDebugBtn: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiDebugPanelBody: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutLoadingMask: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutLoadingSpinner: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
-    aiLayoutLoadingMaskText: ObsidianElementLike | null;
-    /** @type {ObsidianElementLike | null} */
     currentDocLabel: ObsidianElementLike | null;
     /** @type {ObsidianElementLike | null} */
     docTitleText: ObsidianElementLike | null;
@@ -281,26 +193,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
     isCopying: boolean;
     /** @type {CaptionToggleStateLike | null} */
     captionToggleState: CaptionToggleStateLike | null;
-    /** @type {string} */
-    pendingAiLayoutFamily: string;
-    /** @type {string} */
-    pendingAiColorPalette: string;
-    /** @type {string} */
-    pendingAiStylePack: string;
-    /** @type {string} */
-    aiPrimaryActionMode: string;
-    /** @type {boolean} */
-    aiLayoutLoading: boolean;
-    /** @type {boolean} */
-    aiAdvancedOpen: boolean;
-    /** @type {string} */
-    _sourceFirstRecoveryKey: string;
-    /** @type {{ blockKey: string, relativeTop: number, fallbackScrollTop: number } | null} */
-    aiLayoutPendingAnchor: {
-        blockKey: string;
-        relativeTop: number;
-        fallbackScrollTop: number;
-    } | null;
     getViewType(): string;
     getDisplayText(): string;
     getIcon(): string;
@@ -315,9 +207,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
     scheduleActiveLeafRender(activeViewOverride?: MarkdownViewLike | null): void;
     scheduleSidePaddingPreview(delay?: number): void;
     setPreviewLoading(active: boolean, text?: string): void;
-    markAiLayoutSourceSwitch(sourcePath?: string): void;
-    completeAiLayoutSourceSwitch(sourcePath?: string): void;
-    isAiLayoutStaleSuppressedForPath(sourcePath?: string): boolean;
     /**
      * 注册同步滚动 (双向: Editor <-> Preview)
      * 用动画帧合并高频事件，并按预期目标位置过滤程序触发的回调。
@@ -333,26 +222,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
      * @param {ObsidianElementLike} container
      */
     createSettingsPanel(container: ObsidianElementLike): void;
-    /** 预览模式：文章排版 / 微信贴图 / 图片卡片 */
-    previewMode: 'article' | 'sticker' | 'card';
-    /** 最近一次贴图提取结果，供发布弹窗与同步动作复用 */
-    previewStickerData: StickerPreviewDataLike | null;
-    /** 是否在贴图文案中插入 [配图 N] 序号 */
-    insertStickerImageIndex: boolean;
-    /** 卡片模式骨架屏延迟防抖计时器（160ms，快速渲染不展示） */
-    cardLoadingPlaceholderTimer?: number | null;
-    /** 卡片模式骨架屏开始展示时间戳（用于 260ms 最小展示时长保护） */
-    cardLoadingPlaceholderShownAt?: number;
-    clearCardLoadingTimer(): void;
-    waitForCardLoadingMinDuration(minDuration?: number): Promise<void>;
-    switchPreviewMode(mode: string, options?: { loadingDelay?: number }): void;
-    /**
-     * 模式渲染的兜底观察器：拒绝时在预览区显示可见错误面板，超时未落地同样提示。
-     * @param {string} label 模式名（用于错误文案）
-     * @param {unknown} renderPromise 模式渲染 promise
-     * @param {number} timeoutMs 看门狗超时毫秒数
-     */
-    runModeRenderWithDiagnostics(label: string, renderPromise: unknown, timeoutMs: number): void;
     /**
      * 在预览区渲染可见的错误面板（诊断用，不影响导出链路）。
      * @param {string} label 模式名
@@ -381,7 +250,6 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
     refreshThemeColorSection?(): void;
     refreshHeadingStyleSection?(): void;
     resetSettingsPanelViewState(): void;
-    resetAiLayoutPanelViewState(): void;
     /**
      * @param {ObsidianElementLike | null} overlay
      * @param {ObsidianElementLike | null} button
@@ -405,5 +273,4 @@ interface AppleStyleViewContract extends ItemViewBaseLike {
      */
     attachOverlayScrollGuard(overlay: ObsidianElementLike | null, nestedSelectors?: string[]): void;
     closeTransientPanels(): void;
-    syncPreviewModeUi(): void;
 }
