@@ -405,6 +405,20 @@ interface AppleStyleSettingTabContract extends SettingTabBaseLike {
     renderHeadingStyleSection(containerEl: ObsidianElementLike): void;
     renderFrontmatterInterpolationSection(containerEl: ObsidianElementLike): void;
     renderCustomCssSection(containerEl: ObsidianElementLike): void;
+    /**
+     * @param {unknown} app
+     * @returns {string[]}
+     */
+    listScheduledPublishVaultFolders(app: unknown): string[];
+    /**
+     * @param {{ enabled: boolean, dailyTime: string, folderPaths: string[], accountId: string, defaultMode: 'draft'|'publish' }} next
+     * @returns {Promise<boolean>}
+     */
+    saveScheduledPublishConfig(next: { enabled: boolean; dailyTime: string; folderPaths: string[]; accountId: string; defaultMode: 'draft' | 'publish' }): Promise<boolean>;
+    /**
+     * @param {ObsidianElementLike} containerEl
+     */
+    renderScheduledPublishSection(containerEl: ObsidianElementLike): void;
     _activeSettingsTab: string;
     /**
      * 显示添加/编辑账号的模态框

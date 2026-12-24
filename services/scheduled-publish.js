@@ -4,6 +4,8 @@
 维护规则：publishAttempted 落盘后自动流程绝不再次提交，只能通过 retryPublish/resetPublishAttempt 手动重试。
 */
 
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- reason: 编排服务全部副作用经依赖注入，入参与返回值按结构校验并由单元测试覆盖 */
+
 import { normalizeVaultPath } from './path-utils.js';
 import {
   formatLocalDate,
@@ -792,3 +794,5 @@ export function createScheduledPublishService(deps = {}) {
     isRunning: () => running,
   };
 }
+
+/* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- reason: 结束本文件动态对象边界豁免 */

@@ -12,14 +12,14 @@
     "views/converter/core.js": 1014
   },
   "generatedBytes": {
-    "main.js": 1300000,
+    "main.js": 1355000,
     "services/generated-embedded-deps.js": 428120,
     "styles.css": 118395
   },
   "waivers": {
     "main.js": {
-      "max": 1300000,
-      "reason": "裁剪卡片/AI/飞书/多平台等已移除功能后主 bundle 从约 2.2MB 降至约 1.29MB；保留约 1.3MB 上限余量覆盖正常迭代。",
+      "max": 1355000,
+      "reason": "定时发布集成（设置页区块 + 运行时接线 + 发布/状态适配器）使主 bundle 从约 1.29MB 增至约 1.32MB；保留约 30KB 正常迭代余量。",
       "date": "2026-12-24"
     },
     "services/generated-embedded-deps.js": {

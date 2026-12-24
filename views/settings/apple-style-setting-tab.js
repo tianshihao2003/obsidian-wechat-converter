@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`../apple-style-view-shared.js`、`./settings-tab-shell.js`、`./wechat-tab.js`、`./about-tab.js`、`./wechat-account-modal.js`、`./confirm-modal.js`。
+关键依赖：`../apple-style-view-shared.js`、`./settings-tab-shell.js`、`./wechat-tab.js`、`./about-tab.js`、`./wechat-account-modal.js`、`./confirm-modal.js`、`./scheduled-publish-section.js`。
 
 ## 维护规则
 
@@ -35,6 +35,7 @@ import { settingsTabShellMethods } from './settings-tab-shell.js';
 import { wechatSettingsMethods } from './wechat-tab.js';
 import { wechatAccountModalMethods } from './wechat-account-modal.js';
 import { confirmModalMethods } from './confirm-modal.js';
+import { scheduledPublishSettingsMethods } from './scheduled-publish-section.js';
 
 class AppleStyleSettingTab extends PluginSettingTab {
   /**
@@ -92,6 +93,7 @@ Object.assign(
   settingsTabShellMethods,
   wechatSettingsMethods,
   wechatAccountModalMethods,
+  scheduledPublishSettingsMethods,
 );
 
 /** @this {AppleStyleSettingTabContract} */

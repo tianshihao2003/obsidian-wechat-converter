@@ -17,7 +17,7 @@
 
 ## 依赖
 
-关键依赖：`./views/apple-style-view.js`、`./views/settings/apple-style-setting-tab.js`、`./services/plugin-settings.js`、`./views/apple-style-view-shared.js`。
+关键依赖：`./views/apple-style-view.js`、`./views/settings/apple-style-setting-tab.js`、`./services/plugin-settings.js`、`./views/apple-style-view-shared.js`、`./views/scheduled-publish-runtime.js`。
 
 ## 维护规则
 
@@ -50,6 +50,7 @@ import {
 import { drainCaptureQueue } from './services/screenshot-capture.js';
 import { normalizeVaultPath } from './services/path-utils.js';
 import { checkCredentialDowngrade, isRecord, canonicalJsonEqual } from './services/settings-guard.js';
+import { createScheduledPublishRuntime } from './views/scheduled-publish-runtime.js';
 
 const CUSTOM_CSS_PREVIEW_REFRESH_DELAY_MS = 650;
 
@@ -70,6 +71,83 @@ class AppleStylePlugin extends Plugin {
     this._committedSettings = null;
     this._lastSaveSettingsErrorAt = 0;
     this._unloaded = false;
+    /** @type {{ service: any, store: any } | null} */
+    this._scheduledPublishRuntime = null;
+    /** @type {(() => void) | null} */
+    this._scheduledPublishStop = null;
+    this._scheduledPublishActive = false;
+  }
+
+  /**
+   * 懒创建定时发布运行时（真实适配器）；测试或未就绪时返回 null。
+   * @returns {{ service: any, store: any } | null}
+   */
+  ensureScheduledPublishRuntime() {
+    if (this._scheduledPublishRuntime) return this._scheduledPublishRuntime;
+    if (!this.app || !getPluginSettings(this)) return null;
+    try {
+      this._scheduledPublishRuntime = createScheduledPublishRuntime({ plugin: this, app: this.app });
+    } catch (error) {
+      console.error('[scheduled-publish] 创建运行时失败:', error);
+      return null;
+    }
+    return this._scheduledPublishRuntime;
+  }
+
+  /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return -- reason: 定时发布运行时把动态 Obsidian app 与无类型服务结果接回插件生命周期 */
+  /** 启动定时发布调度器（启动时补跑当天一次）。 */
+  startScheduledPublishScheduler() {
+    if (this._unloaded || this._scheduledPublishActive) return;
+    const runtime = this.ensureScheduledPublishRuntime();
+    if (!runtime) return;
+    this._scheduledPublishStop = runtime.service.startScheduler({ intervalMs: 60000 });
+    this._scheduledPublishActive = true;
+  }
+
+  /** 设置变更后重启定时器，使新配置立即生效（不重启插件）。 */
+  refreshScheduledPublishScheduler() {
+    if (!this._scheduledPublishActive) return;
+    try {
+      if (typeof this._scheduledPublishStop === 'function') this._scheduledPublishStop();
+    } catch (error) {
+      console.warn('[scheduled-publish] 停止旧定时器失败:', error);
+    }
+    this._scheduledPublishStop = null;
+    this._scheduledPublishActive = false;
+    this.startScheduledPublishScheduler();
+  }
+
+  /** 停止定时发布调度器。 */
+  stopScheduledPublishScheduler() {
+    try {
+      if (typeof this._scheduledPublishStop === 'function') this._scheduledPublishStop();
+    } catch (error) {
+      console.warn('[scheduled-publish] 停止定时器失败:', error);
+    }
+    this._scheduledPublishStop = null;
+    this._scheduledPublishActive = false;
+  }
+
+  /**
+   * 立即运行一次定时发布（处理今天本地日期的文章，不更新每日运行记录）。
+   * @param {{ date?: string }} [options]
+   */
+  async runScheduledPublishNow(options = {}) {
+    const runtime = this.ensureScheduledPublishRuntime();
+    if (!runtime) {
+      new Notice('当前环境无法运行定时发布');
+      return { ran: false, reason: 'runtime_unavailable', results: [] };
+    }
+    const result = await runtime.service.runNow({ date: options.date, markRunDate: false });
+    if (result && result.ran) {
+      const summary = result.summary || {};
+      new Notice(`定时发布已执行：成功 ${summary.succeeded ?? 0}，失败 ${summary.failed ?? 0}，跳过 ${summary.skipped ?? 0}`);
+    } else if (result && result.reason === 'already_running') {
+      new Notice('定时发布正在运行中，请稍候');
+    } else {
+      new Notice(`定时发布未执行：${result?.error || result?.reason || '未知原因'}`);
+    }
+    return result;
   }
   /* eslint-enable @typescript-eslint/no-unsafe-argument -- reason: close the scoped disable block above */
 
@@ -126,6 +204,12 @@ class AppleStylePlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       if (this._unloaded) return;
       this.migrateLegacyConverterLeafTitles().catch((error) => console.warn('同步转换器标题失败:', error));
+      // 定时发布：布局就绪后启动调度器，并在启动时补跑当天一次
+      try {
+        this.startScheduledPublishScheduler();
+      } catch (error) {
+        console.error('[scheduled-publish] 启动调度器失败:', error);
+      }
     });
 
     if (typeof this.app.vault.on === 'function') {
@@ -154,6 +238,8 @@ class AppleStylePlugin extends Plugin {
 
     console.debug('✅ Obsidian 发布助手加载完成');
   }
+
+  /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return -- reason: 结束定时发布运行时动态边界豁免 */
 
   /**
    * @param {string} [type]
@@ -496,6 +582,8 @@ class AppleStylePlugin extends Plugin {
       }
       this._committedSettings = JSON.parse(JSON.stringify(candidate));
       setPluginSettings(this, candidate);
+      // 定时发布配置（时间/目录/账号/模式/启用）变更后即时刷新调度器
+      this.refreshScheduledPublishScheduler?.();
       return { success: true };
     } catch (err) {
       console.error('保存插件设置失败:', err);
@@ -563,6 +651,7 @@ class AppleStylePlugin extends Plugin {
   async onExternalSettingsChange() {
     console.debug('[Settings] 检测到外部同步修改 (Obsidian Sync / 云端同步)，重新载入配置...');
     await this.loadSettings();
+    this.refreshScheduledPublishScheduler?.();
     const view = this.getConverterView?.();
     if (view && typeof view.requestRender === 'function') {
       view.requestRender();
@@ -572,6 +661,8 @@ class AppleStylePlugin extends Plugin {
 
   async onunload() {
     this._unloaded = true;
+    this.stopScheduledPublishScheduler();
+    this._scheduledPublishRuntime = null;
     if (this._customCssPreviewNoticeTimer && typeof window !== 'undefined') {
       window.clearTimeout(this._customCssPreviewNoticeTimer);
       this._customCssPreviewNoticeTimer = 0;

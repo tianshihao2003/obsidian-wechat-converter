@@ -25,6 +25,8 @@
 - 日期比较统一按本地日期（YYYY-MM-DD）；无时区的纯日期字符串不做时区偏移。
 */
 
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- reason: metadataCache 适配器接收宿主动态对象，成员按结构校验 */
+
 import { normalizeVaultPath, collapsePathSegments } from './path-utils.js';
 
 /**
@@ -232,3 +234,5 @@ export function collectVaultArticles(deps = {}) {
   }
   return result;
 }
+
+/* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- reason: 结束本文件动态对象边界豁免 */

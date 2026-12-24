@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `SCHEDULED_PUBLISH_DATA_KEY`、`SCHEDULED_PUBLISH_STORE_VERSION`、`buildScheduledPublishRecordKey`、`normalizeScheduledPublishState`、`createScheduledPublishStore`。
+输出 `SCHEDULED_PUBLISH_DATA_KEY`、`SCHEDULED_PUBLISH_STORE_DATA_KEY`、`SCHEDULED_PUBLISH_STORE_VERSION`、`buildScheduledPublishRecordKey`、`normalizeScheduledPublishState`、`createScheduledPublishStore`。
 
 ## 定位
 
@@ -25,9 +25,13 @@
 - 记录一旦写入 `publishAttempted: true`，只能通过 `resetPublishAttempt` 手动清除。
 */
 
+/* eslint-disable @typescript-eslint/no-unsafe-assignment -- reason: 持久化记录字段来自注入式 loadData 的未知 JSON，合并后由 normalizeScheduledPublishRecord 归一化 */
+
 import { normalizeVaultPath } from './path-utils.js';
 
 export const SCHEDULED_PUBLISH_DATA_KEY = 'scheduledPublish';
+/** 插件集成层使用的独立运行状态键，避免与 settings.scheduledPublish 配置互相覆盖 */
+export const SCHEDULED_PUBLISH_STORE_DATA_KEY = 'scheduledPublishState';
 export const SCHEDULED_PUBLISH_STORE_VERSION = 1;
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -318,3 +322,5 @@ export function createScheduledPublishStore(deps = /** @type {any} */ ({})) {
     },
   };
 }
+
+/* eslint-enable @typescript-eslint/no-unsafe-assignment -- reason: 结束本文件动态对象边界豁免 */

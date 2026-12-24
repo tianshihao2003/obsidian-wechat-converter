@@ -25,6 +25,8 @@
 - `freepublish/submit` 非幂等，禁止在其上叠加网络自动重试。
 */
 
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- reason: freepublish 封装接受 WechatAPI 实例或最小 mock 结构，响应按 Record 校验 */
+
 import { WechatAPI, formatWechatApiError } from './wechat-api.js';
 
 export const DEFAULT_WECHAT_API_BASE = 'https://api.weixin.qq.com';
@@ -229,3 +231,5 @@ export function createWechatPublisher(api, options = {}) {
     getFreepublishArticle: (articleId, callOptions = {}) => getFreepublishArticle(articleId, { ...baseOptions, ...callOptions }),
   };
 }
+
+/* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- reason: 结束本文件动态对象边界豁免 */

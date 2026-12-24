@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `createDefaultSettings`、`normalizeLoadedSettings`（含文章图片边框开关的归一化、迁移标记），
+输出 `createDefaultSettings`、`normalizeLoadedSettings`（含文章图片边框开关与定时发布配置的归一化、迁移标记），
 供入口、设置页和同步服务共享。
 
 ## 定位
@@ -37,6 +37,11 @@ import {
   DEFAULT_IMAGE_BORDER_ENABLED,
   normalizeImageBorderEnabled,
 } from './image-border-settings.js';
+import {
+  DEFAULT_SCHEDULED_PUBLISH_SETTINGS,
+  SCHEDULED_PUBLISH_SETTINGS_KEY,
+  normalizeScheduledPublishSettings,
+} from './scheduled-publish.js';
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 function isRecord(value) {
@@ -120,6 +125,11 @@ export function createDefaultSettings() {
     enableFrontmatterInterpolation: true,
     wechatAppId: '',
     wechatAppSecret: '',
+    // 定时发布配置（默认关闭；字段归一化由 scheduled-publish.js 负责）
+    [SCHEDULED_PUBLISH_SETTINGS_KEY]: {
+      ...DEFAULT_SCHEDULED_PUBLISH_SETTINGS,
+      folderPaths: [],
+    },
   };
 }
 
@@ -235,6 +245,16 @@ export function normalizeLoadedSettings(loadedData, options = {}) {
     ? settings.headingStyle
     : 'default';
   settings.enableFrontmatterInterpolation = settings.enableFrontmatterInterpolation !== false;
+
+  // 定时发布配置：未配置时保留默认值且不触发迁移写盘；已有值时归一化，仅在字段被改写时标记迁移。
+  const rawScheduled = isRecord(settings[SCHEDULED_PUBLISH_SETTINGS_KEY])
+    ? settings[SCHEDULED_PUBLISH_SETTINGS_KEY]
+    : null;
+  const normalizedScheduled = normalizeScheduledPublishSettings(rawScheduled);
+  if (rawScheduled && JSON.stringify(rawScheduled) !== JSON.stringify(normalizedScheduled)) {
+    didMigrate = true;
+  }
+  settings[SCHEDULED_PUBLISH_SETTINGS_KEY] = normalizedScheduled;
 
   // 图片边框默认关闭；只有显式 true 才开启，避免旧配置阻断文章渲染。
   const normalizedImageBorderEnabled = normalizeImageBorderEnabled(settings.imageBorderEnabled);

@@ -498,6 +498,7 @@ const wechatSettingsMethods = {
       cls: 'wechat-proxy-desc',
     });
 
+    this.renderScheduledPublishSection(containerEl);
     this.renderEngagementCardSection(containerEl);
     this.renderHeadingStyleSection(containerEl);
     this.renderFrontmatterInterpolationSection(containerEl);

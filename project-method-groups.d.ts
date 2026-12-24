@@ -197,6 +197,13 @@ type WechatSettingsMethodsContract = Pick<
     | 'renderWechatSettingsTab'
 >;
 
+type ScheduledPublishSettingsMethodsContract = Pick<
+    AppleStyleSettingTabContract,
+    | 'listScheduledPublishVaultFolders'
+    | 'renderScheduledPublishSection'
+    | 'saveScheduledPublishConfig'
+>;
+
 type WechatAccountModalMethodsContract = Pick<
     AppleStyleSettingTabContract,
     | 'showEditAccountModal'
