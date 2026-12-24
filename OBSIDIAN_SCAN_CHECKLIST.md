@@ -52,17 +52,9 @@ Review `manifest.json` metadata before release:
 - **No "Obsidian" in description**: The plugin description must not contain the word "Obsidian" (case-insensitive) to prevent redundancy.
 - **End with punctuation**: The description must end with an ASCII punctuation mark (`.`, `!`, or `?`).
 
-## Browser Extension Bridge Safety
+## Removed Features
 
-Treat the browser extension bridge as protocol-sensitive. Avoid changing these without a dedicated compatibility review:
-
-- Local `http` server creation and binding behavior.
-- WebSocket upgrade handling and SHA-1 accept calculation.
-- Hello/token payload shape and authentication semantics.
-- Request/response envelope fields shared with the browser extension.
-- Timeout, retry, and cleanup behavior that affects connected sessions.
-
-Low-risk compatibility cleanups are acceptable when behavior is covered by tests, such as routing timers through active-window helpers or feature-detecting browser APIs with safe fallbacks.
+This fork removed the browser extension bridge, multi-platform publishing, Feishu sync, AI layout, image card mode and sticker mode. There is no local `http` server, WebSocket bridge or extension pairing UI left in the plugin; do not reintroduce them. The only outbound API is the official WeChat Official Account API (or a user-configured proxy).
 
 ## Tests To Add For Common Changes
 
@@ -70,7 +62,6 @@ Low-risk compatibility cleanups are acceptable when behavior is covered by tests
 - Mermaid/Obsidian compatibility changes: add focused tests under `tests/mermaid_render_state.test.js` and `tests/rendered_mermaid.test.js`, then run the upgrade smoke test below.
 - Math changes: add or update math tests and run `TEST_MATH.md`.
 - Settings UI changes: add settings smoke tests for visible controls and destructive confirmation paths.
-- Bridge changes: add tests in `tests/wechatsync_bridge.test.js` and manually test extension connect/reconnect.
 - Copy/sync changes: add focused tests under `tests/copy_html.test.js`, `tests/wechat_sync.test.js`, or modal tests as appropriate.
 
 ## Obsidian Upgrade Smoke Test
@@ -91,9 +82,8 @@ Before asking users to scan or before publishing:
 - `npm run review:guard` passes.
 - `main.js` is rebuilt from `input.js`.
 - `services/generated-embedded-deps.js` is current if embedded runtime sources changed.
-- `services/ai-layout-runtime/generated-skills.js` is current if AI layout skill sources changed.
 - `obsidian-wechat-converter.zip` contains only `main.js`, `manifest.json`, and `styles.css`.
-- Remaining scan warnings are documented as intentional residuals if they involve accepted compatibility tradeoffs such as CommonJS, local bridge `http`, WebSocket SHA-1, or clipboard fallback behavior.
+- Remaining scan warnings are documented as intentional residuals if they involve accepted compatibility tradeoffs such as CommonJS or clipboard fallback behavior.
 
 ### Known accepted residual: `Clipboard Access` (Recommendation)
 
@@ -114,7 +104,7 @@ This is **accepted rather than fixed**, for these reasons:
 
   | Entry point | API | Used for |
   | --- | --- | --- |
-  | `views/shared/clipboard.js` | `clipboard.writeText` | all plain-text copies: official-account ID, AI debug snapshot, export path, manual page-break marker, Feishu document URL |
+  | `views/shared/clipboard.js` | `clipboard.writeText` | all plain-text copies: official-account ID, export path, manual page-break marker |
   | `views/converter/clipboard.js` | `clipboard.write` + `ClipboardItem` | rendered rich HTML (core feature) |
 
   Keeping the rich-HTML path separate is deliberate: it needs `text/html` + `text/plain`
@@ -133,15 +123,6 @@ the scanner. That would not change the privacy facts, only the report.
 
 > Note: when auditing the bundle, `readText` occurrences in `main.js` are Vault adapter
 > file reads (`adapter.readText(path)`), not clipboard reads.
-
-### Known accepted residual: `window.fetch` for AI Services (Streaming)
-
-The review may notice `fetch` calls in AI services (`services/ai-layout/` and `services/ai-theme-generator.js`).
-This is **accepted rather than fixed**, for these reasons:
-
-- Obsidian's built-in `requestUrl` buffers the entire HTTP response in memory and does not support streaming `ReadableStream` chunks (Server-Sent Events / SSE) from AI model endpoints.
-- `window.fetch` is used solely to communicate with user-configured AI model API endpoints (such as OpenAI/Claude/Kimi/DeepSeek compatible endpoints), identical to the existing `ai-layout` runtime.
-- Standard requests for WeChat API, Feishu API, Unsplash, and image downloads strictly use Obsidian's `requestUrl`.
 
 ## CI/CD Gatekeeper
 

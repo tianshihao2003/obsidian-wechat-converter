@@ -8,6 +8,7 @@ This file provides guidance to Codex when working with code in this repository.
 
 ## Project Summary
 - This is an Obsidian plugin that converts Markdown notes into WeChat Official Account article HTML.
+- This fork keeps only the WeChat Official Account long-form pipeline; image card mode, AI layout, Feishu sync, multi-platform publishing, browser-extension bridge, sticker mode and sponsor/promo surfaces are removed.
 - The core user workflow is: open the converter panel, preview the rendered article live, copy rich HTML into the WeChat editor, and optionally sync directly to the WeChat draft box.
 - The plugin is aimed at creators who publish from Obsidian to WeChat and care about fidelity for headings, code blocks, math, callouts, tables, local images, and article metadata.
 
@@ -58,7 +59,7 @@ This file provides guidance to Codex when working with code in this repository.
 - **Generated embedded dependency snapshot**: `services/generated-embedded-deps.js`
   This is generated. If you change embedded runtime sources such as `converter.js` or `themes/apple-theme.js`, regenerate it before building or testing.
 - **Math rendering**: `services/math-renderer.js`
-  Uses the Obsidian host `loadMathJax` / `renderMath` / `finishRenderMath` APIs. Preview keeps CHTML; copy, multi-platform export, and WeChat draft sync rasterize formulas to PNG. No MathJax runtime is bundled.
+  Uses the Obsidian host `loadMathJax` / `renderMath` / `finishRenderMath` APIs. Preview keeps CHTML; copy and WeChat draft sync rasterize formulas to PNG. No MathJax runtime is bundled.
 
 ## Current Product Behavior To Keep In Mind
 - Live preview is a first-class feature; the plugin is expected to feel close to WYSIWYG for WeChat publishing.

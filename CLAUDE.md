@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Test Coverage**: `npm test:coverage`
 - **Linting**: `npm run lint`
 - **Pre-release Checks**: `npm run review:guard` (Linting + tests + size checks + release validation)
-- **Generate Runtime Bundles**: `npm run generate:runtime` (Runs before build, generates embedded deps and AI layout runtime)
+- **Generate Runtime Bundles**: `npm run generate:runtime` (Runs before build, generates embedded deps)
 - **Check Build Artifacts**: `npm run check:build-artifacts` (Validates generated files)
 
 ## Architecture & Structure
@@ -27,53 +27,36 @@ Obsidian Plugin (Node.js environment within Electron).
 ### Entry Point & Build System
 - **Entry**: `input.js` (source) → `main.js` (built artifact, loaded by Obsidian)
 - **Build**: esbuild via `esbuild.config.mjs`, targets `es2018` / CommonJS
-- **Runtime Generation**: `scripts/generate-embedded-deps.mjs` and `scripts/build-ai-layout-runtime.mjs` run before build to generate dynamic bundles
+- **Runtime Generation**: `scripts/generate-embedded-deps.mjs` runs before build to generate embedded runtime bundles (markdown-it, highlight.js, theme, converter)
 - **ANY change to `input.js` requires `npm run build` to take effect.** Restarting the plugin alone is not enough.
 
-### Core Modules (88 services, 19 views)
+### Core Modules (WeChat Official Account long-form only)
+
+This fork keeps **only the WeChat Official Account long-form pipeline**: Markdown → WeChat rendered HTML → preview / copy / draft box sync. Image card mode, AI layout, Feishu sync, multi-platform publishing, browser-extension bridge, sticker/image-post mode and sponsor/promo surfaces are removed; there are no Pro/paid gates.
 
 **Services Layer** (`services/`):
 - **Article Conversion**: `converter.js` (Markdown → WeChat HTML, legacy monolith)
-- **WeChat Integration**: `wechat-api.js`, `wechat-draft-sync.js`, `wechat-html-cleaner.js`, `wechat-image-upload.js`
-- **Feishu Integration**: `feishu-api.js`, `feishu-block-sync.js`, `feishu-docx-sync.js`
-- **Card Rendering System**: `card-*.js` (20+ modules for image card generation, pagination, capture, AI cover, session management)
-- **AI Layout**: `ai-layout/` (layout generation, providers, settings), `ai-layout-runtime/` (pre-built bundles)
-- **Image Processing**: `image-*.js` (compression, upload, path resolution, base64 encoding)
-- **CSS & Styling**: `custom-css-*.js`, `themes/apple-theme.js`
-- **Settings & State**: `plugin-settings.js`, `draft-cache.js`, `card-session.js`
+- **WeChat Integration**: `wechat-api.js`, `wechat-sync.js`, `wechat-html-cleaner.js`, `wechat-media.js`, `wechat-video.js`, `wechat-math-upload.js`, `wechat-draft-cache.js`
+- **Image Processing**: `image-source-utils.js`, `article-image-assets.js`, `svg-rasterizer.js`, `screenshot-capture.js`
+- **CSS & Styling**: `custom-css-*.js`, `custom-theme-adapter.js`, `theme-token-validator.js`, `themes/apple-theme.js`
+- **Math**: `math-renderer.js`, `math-export.js`, `math-capture.js`, `math-source.js`
+- **Settings & State**: `plugin-settings.js`, `settings-guard.js`, `publish-cleanup.js`, `publish-autofill-ui`
 
 **Views Layer** (`views/`):
-- **Main Panel**: `apple-style-view.js` (sidebar converter panel, mode switching, settings UI)
-- **Converter UI**: `views/converter/` (preview rendering, card/article/sticker modes, export, media pickers)
-- **Publish Modal**: `views/publish-modal/` (WeChat/Feishu/multi-platform publishing UI)
-- **Settings Tabs**: `views/settings/` (configuration panels for WeChat, Feishu, AI, advanced settings)
+- **Main Panel**: `apple-style-view.js` (sidebar converter panel, settings UI)
+- **Converter UI**: `views/converter/` (article preview rendering, style settings, theme modal, math export)
+- **Publish Modal**: `views/publish-modal/` (WeChat draft sync modal, material picker)
+- **Settings Tabs**: `views/settings/` (WeChat tab + About tab)
 - **Shared Utilities**: `views/shared/` (state management, DOM helpers, view contracts)
 
-### Multi-Output Architecture
+### Output Architecture
 
-The plugin supports **three distinct rendering modes**, each with its own output pipeline:
+The plugin supports **one rendering mode**: WeChat Official Account long-form article.
 
-1. **Article Mode** (普通文章排版):
-   - Preview: `views/converter/core.js` → `converter.js`
-   - Copy: Inline styles via `custom-css-inliner.js`
-   - WeChat Sync: `wechat-html-cleaner.js` → `wechat-draft-sync.js`
-   - Custom CSS applies here
-
-2. **Card Mode** (卡片模式):
-   - Preview: `views/converter/card-preview.js` → card rendering pipeline (document → pagination → layout → capture)
-   - Export: `services/card-exporter.js` (batch PNG export with manifest)
-   - WeChat Sync: Not supported (export to local files only)
-   - Custom CSS does NOT apply (uses card themes instead)
-
-3. **Sticker Mode** (微信贴图):
-   - UI: `views/converter/sticker-*.js` (image collection, ordering, caption editing)
-   - Sync: `wechat-image-post-sync.js` (up to 20 images with title and caption)
-   - Custom CSS does NOT apply
-
-4. **AI Layout** (实验功能):
-   - Generation: `ai-layout-skill-bundle.js` + `services/ai-layout/`
-   - Output: Structured layout JSON → article rendering
-   - Independent from other modes
+- Preview: `views/converter/core.js` → `converter.js` → `views/apple-style-view-shared.js` render runtime
+- Copy: inline styles via `custom-css-inliner.js` + `wechat-html-cleaner.js`
+- WeChat Sync: `wechat-html-cleaner.js` → `wechat-sync.js` → `wechat-api.js` (`draft/add`, `draft/update`)
+- Custom CSS applies to preview, copy and draft targets
 
 ### Path Resolution Function Parity
 - **Constraint**: `converter.js` contains 4 path processing functions that must stay synchronized with `services/path-utils.js` and `services/image-source-utils.js`:
@@ -88,27 +71,6 @@ The plugin supports **three distinct rendering modes**, each with its own output
   2. Run `npm test` to ensure the parity test passes
   3. Update function-level comments in both locations
 - **Do NOT**: Attempt to extract these functions into a shared module. The test guard is sufficient.
-
-### Card Rendering Pipeline (Phase 1 Feature)
-
-Image card generation follows a multi-stage pipeline with session-based state management:
-
-1. **Document Phase** (`card-document.js`): Parse markdown → structured document units (headings, paragraphs, images, code blocks)
-2. **Pagination Phase** (`card-pagination.js`): Fit units into pages with height constraints, handle orphan rules and oversized atomics
-3. **Layout Phase** (`card-render-assembly.js`): Arrange units within each page with spacing, alignment, and cover positioning
-4. **Capture Phase** (`card-render-engine.js`): Render DOM → screenshot (modern-screenshot library), serialize slot to prevent overlapping captures
-5. **Export Phase** (`card-exporter.js`): Batch export with manifest, retry logic, remote cover inlining, pause/resume on manifest write failures
-
-**Session Management** (`card-session.js`):
-- One session per note (keyed by `sourcePath`)
-- Stores: cover fields, card defaults, layout outcome, preview runner state
-- Registry shared across view instances
-- `resolveActiveCardSourceKey()` (from `card-media-picker-note.js`) is the single source of truth for identifying active note across async operations
-
-**Async Safety** (Batch 3 fix):
-- AI image generation, Unsplash selection, and AI topic extraction capture `sourcePathKey` at start
-- On completion, compare `resolveActiveCardSourceKey(view)` against captured key
-- If mismatch (user switched notes), write to origin session instead of active view to prevent cross-contamination
 
 ## Development Notes
 
@@ -134,7 +96,7 @@ Image card generation follows a multi-stage pipeline with session-based state ma
     - Test guard: `tests/wechat_html_cleaner_service.test.js` "预览（主题）与发布（清洗）对等宽列表使用同一缩进值"
 - **Math Formula Strategy**:
     - **Host Preview**: Use `Obsidian.loadMathJax` / `renderMath` / `finishRenderMath` through `services/math-renderer.js`; preview keeps the host CHTML structure.
-    - **Rasterize Before Publish**: WeChat rejects or strips complex CHTML. Copy and multi-platform export produce PNG data/assets; WeChat draft sync uploads PNG media and replaces the formula node with a WeChat image URL.
+    - **Rasterize Before Publish**: WeChat rejects or strips complex CHTML. Copy produces PNG data URLs; WeChat draft sync uploads PNG media and replaces the formula node with a WeChat image URL.
     - **No Bundled Runtime**: `mathjax-full`, `markdown-it-mathjax3`, and `lib/mathjax-plugin.js` are intentionally absent. Do not reintroduce a second MathJax runtime.
 - **Circuit Breaker**: Implement fail-fast logic for API rate limits (`45009`) and quota limits (`45001`) to prevent wasted retries and poor UX.
 
@@ -163,7 +125,7 @@ Image card generation follows a multi-stage pipeline with session-based state ma
 
 ### 7. Constants as Single Source of Truth
 - When the same validation logic appears in multiple places (e.g., valid cover modes, block tag whitelists), export a constant from one canonical location and import it everywhere.
-- Example: `VALID_DEFAULT_CARD_COVER_MODES` in `services/card-cover-model.js` is used by both `normalizeAiSettings` and `deriveCoverFields`.
+- Example: `DEFAULT_WECHAT_ACCOUNT_PUBLISH_OPTIONS` in `views/shared/view-constants.js` is shared by the converter and publish modal.
 - This prevents silent regressions where one site is updated but others are missed.
 
 ### 8. Settings Persistence & Safety (ADR-5)
