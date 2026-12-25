@@ -42,6 +42,12 @@ interface AppleStyleViewContract {
      */
     getFirstImageFromArticle(): string;
     /**
+     * 解析设置中的默认封面图（settings.defaultCover）为可预览/上传的资源地址
+     * @param {{ path?: unknown } | null | undefined} [activeFile]
+     * @returns {string | null}
+     */
+    getDefaultCoverSrc(activeFile?: { path?: unknown } | null): string | null;
+    /**
      * 获取当前发布上下文文件：
      * 1) 优先当前活动文件
      * 2) 回退到最近一次活动文件（侧边栏切换 tab 后常见）

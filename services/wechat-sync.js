@@ -62,6 +62,7 @@ import { deriveNoteTitle } from './path-utils.js';
  *   cleanHtmlForDraft: (html: string) => string,
  *   cleanupConfiguredDirectory: (activeFile?: ActiveFileLike | null) => Promise<unknown>,
  *   getFirstImageFromArticle: () => string,
+ *   getDefaultCoverSrc?: () => string | null | undefined,
  * }} WechatSyncDeps
  * @typedef {{
  *   account: WechatAccountLike,
@@ -73,6 +74,7 @@ import { deriveNoteTitle } from './path-utils.js';
  *   sessionCoverBase64?: string,
  *   sessionThumbMediaId?: string,
  *   sessionDigest?: string,
+ *   defaultCoverSrc?: string | null,
  *   draftMediaId?: string,
  *   draftIndex?: number,
  *   onStatus?: (stage: string) => void,
@@ -355,6 +357,7 @@ export function createWechatSyncService(deps) {
     cleanHtmlForDraft,
     cleanupConfiguredDirectory,
     getFirstImageFromArticle,
+    getDefaultCoverSrc,
   } = deps;
 
   return {
@@ -371,6 +374,7 @@ export function createWechatSyncService(deps) {
       sessionCoverBase64,
       sessionThumbMediaId,
       sessionDigest,
+      defaultCoverSrc,
       draftMediaId,
       draftIndex = 0,
       onStatus,
@@ -389,7 +393,18 @@ export function createWechatSyncService(deps) {
         : '';
       if (!thumbMediaId) {
         if (onStatus) onStatus('cover');
-        const coverSrc = sessionCoverBase64 || publishMeta?.coverSrc || getFirstImageFromArticle();
+        // 封面回退顺序：会话手动封面 > frontmatter.cover > 正文第一张图 > 设置中的默认封面图
+        const explicitDefaultCover = typeof defaultCoverSrc === 'string' && defaultCoverSrc.trim()
+          ? defaultCoverSrc.trim()
+          : '';
+        const callbackDefaultCover = typeof getDefaultCoverSrc === 'function'
+          ? String(getDefaultCoverSrc() || '').trim()
+          : '';
+        const coverSrc = sessionCoverBase64
+          || publishMeta?.coverSrc
+          || getFirstImageFromArticle()
+          || explicitDefaultCover
+          || callbackDefaultCover;
         if (!coverSrc) {
           throw new Error('未设置封面图，同步失败。请在弹窗中上传封面。');
         }

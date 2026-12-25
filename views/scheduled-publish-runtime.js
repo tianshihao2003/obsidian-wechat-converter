@@ -285,6 +285,8 @@ export function createScheduledPublishRuntime({ plugin, app, overrides = {} }) {
       const rawCover = cacheFrontmatter && typeof cacheFrontmatter.cover === 'string' ? cacheFrontmatter.cover.trim() : '';
       if (/^(https?:|data:image\/)/i.test(rawCover)) publishMeta.coverSrc = rawCover;
     }
+    // 默认封面：frontmatter 未指定封面且正文无图片时使用 settings.defaultCover（vault 相对/笔记相对/绝对路径解析为资源地址）
+    const defaultCoverSrc = view.getDefaultCoverSrc(file) || '';
     const title = deriveNoteTitle(publishMeta.title, file.basename || file.path || path);
     const digestSource = String(publishMeta.excerpt || htmlToText(baseHtml)).replace(/\s+/g, ' ').trim();
     const digest = digestSource.substring(0, 45) || '一键同步自 Obsidian';
@@ -318,6 +320,7 @@ export function createScheduledPublishRuntime({ plugin, app, overrides = {} }) {
       sessionCoverBase64: '',
       sessionThumbMediaId: '',
       sessionDigest: digest,
+      defaultCoverSrc,
       draftMediaId: existingMediaId || '',
       draftIndex: 0,
     });

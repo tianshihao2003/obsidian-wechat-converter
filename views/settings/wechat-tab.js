@@ -221,6 +221,22 @@ const wechatSettingsMethods = {
           await this.plugin.saveSettings();
         }));
 
+    new Setting(containerEl)
+      .setName('默认封面图')
+      .setDesc('文章未指定 frontmatter cover 且正文没有图片时使用的默认封面（vault 内相对路径）')
+      .addText(text => {
+        text
+          .setPlaceholder('公众号/团子和蛋糕的文章/assets/默认封面.jpeg')
+          .setValue(this.plugin.settings.defaultCover || '')
+          .onChange(async (value) => {
+            this.plugin.settings.defaultCover = this.normalizeVaultPath(value);
+            await this.plugin.saveSettings();
+          });
+        if (text.inputEl && typeof text.inputEl.setCssStyles === 'function') {
+          text.inputEl.setCssStyles({ width: '320px', maxWidth: '100%' });
+        }
+      });
+
     // 3. 微信公众号账号
     renderSectionHeader(containerEl, 'users', '微信公众号账号');
     const accountDesc = containerEl.createDiv({ cls: 'apple-settings-about-section-desc' });

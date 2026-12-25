@@ -234,6 +234,39 @@ describe('AppleStyleView - sync modal mobile UI', () => {
     expect(previewImg.getAttribute('src')).toBe(coverSrc);
   });
 
+  it('should fall back to default cover when no frontmatter cover and no article image', () => {
+    const defaultCoverSrc = 'app://local/公众号/团子和蛋糕的文章/assets/默认封面.jpeg';
+    view.getFrontmatterPublishMeta = vi.fn(() => ({ excerpt: '', coverSrc: null }));
+    view.getFirstImageFromArticle = vi.fn(() => null);
+    view.getDefaultCoverSrc = vi.fn(() => defaultCoverSrc);
+
+    view.showSyncModal();
+
+    const modal = getLastModal();
+    const previewImg = modal.contentEl.querySelector('.wechat-modal-cover-preview img');
+    const syncBtn = modal.contentEl.querySelector('.wechat-modal-buttons .mod-cta');
+    expect(view.getDefaultCoverSrc).toHaveBeenCalledWith({ path: 'note-a.md', basename: 'note-a' });
+    expect(previewImg).not.toBeNull();
+    expect(previewImg.getAttribute('src')).toBe(defaultCoverSrc);
+    expect(view.sessionCoverBase64).toBe(defaultCoverSrc);
+    expect(syncBtn.disabled).toBe(false);
+    expect(syncBtn.textContent).toBe('开始同步');
+  });
+
+  it('should prefer frontmatter cover and first article image over default cover', () => {
+    const coverSrc = 'data:image/png;base64,abc';
+    view.getFrontmatterPublishMeta = vi.fn(() => ({ excerpt: '', coverSrc }));
+    view.getFirstImageFromArticle = vi.fn(() => null);
+    view.getDefaultCoverSrc = vi.fn(() => 'app://local/default.jpeg');
+
+    view.showSyncModal();
+
+    const modal = getLastModal();
+    const previewImg = modal.contentEl.querySelector('.wechat-modal-cover-preview img');
+    expect(view.getDefaultCoverSrc).not.toHaveBeenCalled();
+    expect(previewImg.getAttribute('src')).toBe(coverSrc);
+  });
+
   it('should show associated draft state and pass draft media id into sync', async () => {
     const coverSrc = 'data:image/png;base64,abc';
     view.plugin.settings.draftCache = {

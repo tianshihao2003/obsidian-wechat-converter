@@ -93,8 +93,12 @@ showSyncModal(options = {}) {
   const hasDefault = accounts.some((account) => account.id === defaultId);
   let selectedAccountId = hasDefault ? defaultId : (accounts[0]?.id || '');
 
-  // 封面逻辑：优先使用缓存 -> frontmatter.cover -> 文章第一张图
-  let coverBase64 = cachedState?.coverBase64 || frontmatterMeta.coverSrc || this.getFirstImageFromArticle() || '';
+  // 封面逻辑：优先使用缓存 -> frontmatter.cover -> 文章第一张图 -> 设置中的默认封面图
+  let coverBase64 = cachedState?.coverBase64
+    || frontmatterMeta.coverSrc
+    || this.getFirstImageFromArticle()
+    || this.getDefaultCoverSrc?.(activeFile)
+    || '';
   let thumbMediaId = cachedState?.thumbMediaId || '';
   /** @type {WechatMaterialSelectionLike | null} */
   let materialCover = cachedState?.materialCover || null;

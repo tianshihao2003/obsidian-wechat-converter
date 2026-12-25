@@ -95,6 +95,8 @@ async onSyncToWechat() {
       cleanHtmlForDraft: (html) => this.cleanHtmlForDraft(String(html || '')),
       cleanupConfiguredDirectory: (file) => this.cleanupConfiguredDirectory(isRecord(file) ? /** @type {TFileLike} */ (file) : null),
       getFirstImageFromArticle: () => this.getFirstImageFromArticle(),
+      // 封面最终回退：设置中的默认封面图（解析为 vault 资源地址）
+      getDefaultCoverSrc: () => this.getDefaultCoverSrc?.(activeFile) || null,
     }));
 
     const result = await syncService.syncToDraft({

@@ -422,6 +422,76 @@ describe('Wechat Sync Service', () => {
     })).rejects.toThrow('未设置封面图，同步失败。请在弹窗中上传封面。');
   });
 
+  it('should fall back to default cover when no session cover, frontmatter cover or article image exists', async () => {
+    const api = createMockApi();
+    const srcToBlob = vi.fn(async () => new Blob(['default-cover'], { type: 'image/jpeg' }));
+    const service = createWechatSyncService({
+      createApi: vi.fn(() => api),
+      srcToBlob,
+      prepareHtmlForDraft: vi.fn(async (html) => html),
+      processAllImages: vi.fn(async () => '<p>x</p>'),
+      processMathFormulas: vi.fn(async () => '<p>x</p>'),
+      cleanHtmlForDraft: vi.fn(() => '<p>x</p>'),
+      cleanupConfiguredDirectory: vi.fn(async () => ({})),
+      getFirstImageFromArticle: vi.fn(() => null),
+      getDefaultCoverSrc: vi.fn(() => 'app://local/default.jpeg'),
+    });
+
+    await service.syncToDraft({
+      account: { appId: 'wx1', appSecret: 'sec' },
+      proxyUrl: '',
+      currentHtml: '<p>x</p>',
+      activeFile: { basename: 't' },
+      publishMeta: { coverSrc: null },
+      sessionCoverBase64: '',
+      sessionDigest: '',
+    });
+
+    expect(srcToBlob).toHaveBeenCalledWith('app://local/default.jpeg');
+    expect(api.uploadCover).toHaveBeenCalledTimes(1);
+    expect(api.createDraft).toHaveBeenCalledWith(expect.objectContaining({ thumb_media_id: 'thumb-1' }));
+  });
+
+  it('should prefer explicit defaultCoverSrc option over getDefaultCoverSrc callback and frontmatter over default', async () => {
+    const api = createMockApi();
+    const srcToBlob = vi.fn(async () => new Blob(['cover'], { type: 'image/png' }));
+    const service = createWechatSyncService({
+      createApi: vi.fn(() => api),
+      srcToBlob,
+      prepareHtmlForDraft: vi.fn(async (html) => html),
+      processAllImages: vi.fn(async () => '<p>x</p>'),
+      processMathFormulas: vi.fn(async () => '<p>x</p>'),
+      cleanHtmlForDraft: vi.fn(() => '<p>x</p>'),
+      cleanupConfiguredDirectory: vi.fn(async () => ({})),
+      getFirstImageFromArticle: vi.fn(() => null),
+      getDefaultCoverSrc: vi.fn(() => 'app://local/callback-default.jpeg'),
+    });
+
+    await service.syncToDraft({
+      account: { appId: 'wx1', appSecret: 'sec' },
+      proxyUrl: '',
+      currentHtml: '<p>x</p>',
+      activeFile: { basename: 't' },
+      publishMeta: { coverSrc: null },
+      sessionCoverBase64: '',
+      defaultCoverSrc: 'app://local/option-default.jpeg',
+      sessionDigest: '',
+    });
+    expect(srcToBlob).toHaveBeenLastCalledWith('app://local/option-default.jpeg');
+
+    await service.syncToDraft({
+      account: { appId: 'wx1', appSecret: 'sec' },
+      proxyUrl: '',
+      currentHtml: '<p>x</p>',
+      activeFile: { basename: 't' },
+      publishMeta: { coverSrc: 'app://local/frontmatter.jpeg' },
+      sessionCoverBase64: '',
+      defaultCoverSrc: 'app://local/option-default.jpeg',
+      sessionDigest: '',
+    });
+    expect(srcToBlob).toHaveBeenLastCalledWith('app://local/frontmatter.jpeg');
+  });
+
   it('should replace leftover base64 images with placeholders and still create draft', async () => {
     const api = createMockApi();
     const service = createWechatSyncService({

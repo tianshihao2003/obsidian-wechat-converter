@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `createDefaultSettings`、`normalizeLoadedSettings`（含文章图片边框开关与定时发布配置的归一化、迁移标记），
+输出 `createDefaultSettings`、`normalizeLoadedSettings`（含文章图片边框开关、默认封面图与定时发布配置的归一化、迁移标记），
 供入口、设置页和同步服务共享。
 
 ## 定位
@@ -73,6 +73,9 @@ function generateFallbackId() {
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
 }
 
+/** 文章默认封面（vault 相对路径）；设为空字符串表示禁用默认封面回退。 */
+export const DEFAULT_COVER_PATH = '公众号/团子和蛋糕的文章/assets/默认封面.jpeg';
+
 /** @returns {PluginSettingsLike} */
 export function createDefaultSettings() {
   return {
@@ -93,6 +96,7 @@ export function createDefaultSettings() {
     wechatAccounts: [],
     defaultAccountId: '',
     proxyUrl: '',
+    defaultCover: DEFAULT_COVER_PATH,
     clientId: '',
     draftCache: createEmptyDraftCache(),
     usePhoneFrame: true,
@@ -236,6 +240,16 @@ export function normalizeLoadedSettings(loadedData, options = {}) {
   settings.engagementCtaText = typeof settings.engagementCtaText === 'string'
     ? settings.engagementCtaText.trim()
     : '';
+
+  // 默认封面图：vault 相对路径；空字符串合法（表示禁用默认封面回退）。
+  const rawDefaultCover = settings.defaultCover;
+  const normalizedDefaultCover = typeof rawDefaultCover === 'string'
+    ? normalizeVaultPath(rawDefaultCover)
+    : '';
+  if (typeof rawDefaultCover === 'string' && rawDefaultCover !== normalizedDefaultCover) {
+    didMigrate = true;
+  }
+  settings.defaultCover = normalizedDefaultCover;
 
   // 自定义主题 Token 预设库（Phase 2）
   settings.customThemes = normalizeCustomThemesList(settings.customThemes);

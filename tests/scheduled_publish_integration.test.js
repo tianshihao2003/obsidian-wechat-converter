@@ -42,6 +42,34 @@ describe('Scheduled publish settings defaults & normalization', () => {
     });
   });
 
+  it('createDefaultSettings includes defaultCover with the vault-relative default path', async () => {
+    const { createDefaultSettings, DEFAULT_COVER_PATH } = await import('../services/plugin-settings.js');
+    const settings = createDefaultSettings();
+    expect(DEFAULT_COVER_PATH).toBe('公众号/团子和蛋糕的文章/assets/默认封面.jpeg');
+    expect(settings.defaultCover).toBe(DEFAULT_COVER_PATH);
+  });
+
+  it('normalizeLoadedSettings normalizes defaultCover and allows empty string (disabled)', async () => {
+    const { normalizeLoadedSettings, DEFAULT_COVER_PATH } = await import('../services/plugin-settings.js');
+    const normalized = normalizeLoadedSettings({
+      clientId: 'client-123456',
+      defaultCover: '  /covers\\\\default.jpeg/  ',
+    });
+    expect(normalized.settings.defaultCover).toBe('covers/default.jpeg');
+    expect(normalized.didMigrate).toBe(true);
+
+    const disabled = normalizeLoadedSettings({
+      clientId: 'client-123456',
+      defaultCover: '',
+    });
+    expect(disabled.settings.defaultCover).toBe('');
+    expect(disabled.didMigrate).toBe(false);
+
+    const absent = normalizeLoadedSettings({ clientId: 'client-123456' });
+    expect(absent.settings.defaultCover).toBe(DEFAULT_COVER_PATH);
+    expect(absent.didMigrate).toBe(false);
+  });
+
   it('normalizeLoadedSettings normalizes existing scheduledPublish without marking clean data as migrated', async () => {
     const { normalizeLoadedSettings } = await import('../services/plugin-settings.js');
     const clean = normalizeLoadedSettings({
@@ -82,6 +110,7 @@ describe('Scheduled publish settings UI section', () => {
 
   beforeEach(() => {
     globalThis.__obsidianSettingNamesRegistry = [];
+    globalThis.__obsidianSettingDescriptionsRegistry = [];
     globalThis.__obsidianSettingInstancesRegistry = [];
     globalThis.__obsidianButtonRegistry = [];
     globalThis.__obsidianDropdownRegistry = [];
@@ -141,6 +170,17 @@ describe('Scheduled publish settings UI section', () => {
     expect(names).toContain('立即运行');
     expect(globalThis.__obsidianButtonRegistry.some((button) => button.text === '立即运行')).toBe(true);
     expect(tab.containerEl.textContent).toContain('posts');
+  });
+
+  it('renders 默认封面图 text setting on the wechat tab', () => {
+    const plugin = makePlugin({ defaultCover: '公众号/团子和蛋糕的文章/assets/默认封面.jpeg' });
+    const tab = new AppleStyleSettingTab(plugin.app, plugin);
+    tab._activeSettingsTab = 'wechat';
+    tab.containerEl = createObsidianLikeElement('div');
+    tab.renderSettingsContent();
+
+    expect(globalThis.__obsidianSettingNamesRegistry).toContain('默认封面图');
+    expect(globalThis.__obsidianSettingDescriptionsRegistry.some((el) => String(el.textContent || '').includes('文章未指定 frontmatter cover 且正文没有图片时使用的默认封面'))).toBe(true);
   });
 
   it('lists only vault folders (excludes root and files)', () => {
@@ -474,6 +514,102 @@ describe('Scheduled publish runtime adapters (smoke)', () => {
     });
     expect(fetchSpy).toHaveBeenCalledWith(`app://local/${coverPath}`);
     window.fetch = originalWindowFetch;
+  });
+
+  it('syncNote uses settings.defaultCover when frontmatter cover and article images are missing', async () => {
+    const { createScheduledPublishRuntime } = await import('../views/scheduled-publish-runtime.js');
+    const harness = createHarness();
+    const defaultCoverPath = '公众号/团子和蛋糕的文章/assets/默认封面.jpeg';
+    harness.plugin.settings.defaultCover = defaultCoverPath;
+    const defaultCoverFile = { path: defaultCoverPath, name: '默认封面.jpeg', extension: 'jpeg', basename: '默认封面' };
+    const originalGet = harness.app.vault.getAbstractFileByPath;
+    harness.app.vault.getAbstractFileByPath = (p) => {
+      if (p === defaultCoverPath) return defaultCoverFile;
+      return originalGet(p);
+    };
+    // 去掉 frontmatter cover，且正文无任何图片
+    const note = harness.app.vault.getAbstractFileByPath('posts/a.md');
+    note.frontmatter = { date: '2026-12-24', title: '今日文章', excerpt: '摘要' };
+    const fetchSpy = vi.fn(async () => ({
+      blob: async () => new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/jpeg' }),
+    }));
+    vi.stubGlobal('fetch', fetchSpy);
+    const runtime = createScheduledPublishRuntime({
+      plugin: harness.plugin,
+      app: harness.app,
+      overrides: {
+        createApi: () => harness.fakeApi,
+        renderArticleToHtml: async () => '<section><p>只有文字，没有图片。</p></section>',
+        notify: () => {},
+        log: () => {},
+      },
+    });
+
+    const created = await runtime.syncNote({ path: 'posts/a.md', accountId: 'acc-1', existingMediaId: '' });
+    expect(created).toEqual({ mediaId: 'media-new' });
+    expect(harness.fakeApi.uploadCover).toHaveBeenCalledTimes(1);
+    expect(harness.fakeApi.uploadCover.mock.calls[0][0]).toBeInstanceOf(Blob);
+    expect(harness.fakeApi.createDraft).toHaveBeenCalledTimes(1);
+    expect(harness.fakeApi.createDraft.mock.calls[0][0]).toMatchObject({
+      title: '今日文章',
+      thumb_media_id: 'thumb-1',
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(`app://local/${defaultCoverPath}`);
+  });
+
+  it('syncNote frontmatter cover still wins over settings.defaultCover', async () => {
+    const { createScheduledPublishRuntime } = await import('../views/scheduled-publish-runtime.js');
+    const harness = createHarness();
+    const defaultCoverPath = '公众号/团子和蛋糕的文章/assets/默认封面.jpeg';
+    harness.plugin.settings.defaultCover = defaultCoverPath;
+    const defaultCoverFile = { path: defaultCoverPath, name: '默认封面.jpeg', extension: 'jpeg', basename: '默认封面' };
+    const originalGet = harness.app.vault.getAbstractFileByPath;
+    harness.app.vault.getAbstractFileByPath = (p) => {
+      if (p === defaultCoverPath) return defaultCoverFile;
+      return originalGet(p);
+    };
+    const fetchSpy = vi.fn(async () => ({
+      blob: async () => new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/jpeg' }),
+    }));
+    vi.stubGlobal('fetch', fetchSpy);
+    const runtime = createScheduledPublishRuntime({
+      plugin: harness.plugin,
+      app: harness.app,
+      overrides: {
+        createApi: () => harness.fakeApi,
+        renderArticleToHtml: async () => '<section><p>正文内容。</p></section>',
+        notify: () => {},
+        log: () => {},
+      },
+    });
+
+    await runtime.syncNote({ path: 'posts/a.md', accountId: 'acc-1', existingMediaId: '' });
+    expect(harness.fakeApi.uploadCover).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledWith('app://local/cover.png');
+    expect(fetchSpy).not.toHaveBeenCalledWith(`app://local/${defaultCoverPath}`);
+  });
+
+  it('syncNote keeps the missing-cover error when defaultCover is empty', async () => {
+    const { createScheduledPublishRuntime } = await import('../views/scheduled-publish-runtime.js');
+    const harness = createHarness();
+    harness.plugin.settings.defaultCover = '';
+    const note = harness.app.vault.getAbstractFileByPath('posts/a.md');
+    note.frontmatter = { date: '2026-12-24', title: '今日文章' };
+    const runtime = createScheduledPublishRuntime({
+      plugin: harness.plugin,
+      app: harness.app,
+      overrides: {
+        createApi: () => harness.fakeApi,
+        renderArticleToHtml: async () => '<section><p>只有文字，没有图片。</p></section>',
+        notify: () => {},
+        log: () => {},
+      },
+    });
+
+    await expect(
+      runtime.syncNote({ path: 'posts/a.md', accountId: 'acc-1', existingMediaId: '' }),
+    ).rejects.toThrow('未设置封面图，同步失败。请在弹窗中上传封面。');
+    expect(harness.fakeApi.uploadCover).not.toHaveBeenCalled();
   });
 });
 

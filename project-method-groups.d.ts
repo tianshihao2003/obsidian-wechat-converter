@@ -128,6 +128,7 @@ type PublishContextMethodsContract = Pick<
     | 'clearInvalidPublishMetaInFrontmatter'
     | 'createAccountSelector'
     | 'getCleanupDirTemplate'
+    | 'getDefaultCoverSrc'
     | 'getFirstImageFromArticle'
     | 'getFrontmatterKeyMap'
     | 'getFrontmatterPublishMeta'

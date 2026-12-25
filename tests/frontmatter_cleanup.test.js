@@ -205,6 +205,36 @@ describe('AppleStyleView - Frontmatter Meta & Configured Directory Cleanup', () 
     expect(meta.cover_dir).toBe('published/post_img');
   });
 
+  it('should resolve settings.defaultCover via vault-relative, note-relative and absolute paths', () => {
+    const defaultCoverPath = 'assets/默认封面.jpeg';
+    files.set(defaultCoverPath, { path: defaultCoverPath, extension: 'jpeg' });
+
+    plugin.settings.defaultCover = defaultCoverPath;
+    expect(view.getDefaultCoverSrc(activeFile)).toBe(`app://local/${defaultCoverPath}`);
+
+    // 笔记相对路径（裸文件名 / ../）与 frontmatter.cover 口径一致
+    plugin.settings.defaultCover = 'cover.png';
+    files.set('posts/2026/cover.png', { path: 'posts/2026/cover.png', extension: 'png' });
+    expect(view.getDefaultCoverSrc({ path: 'posts/2026/note.md' })).toBe('app://local/posts/2026/cover.png');
+
+    // 绝对本地路径（vault 内）通过统一图片解析定位
+    view.app.vault.adapter = { basePath: '/vault' };
+    plugin.settings.defaultCover = '/vault/published/single-file.jpg';
+    expect(view.getDefaultCoverSrc(activeFile)).toBe('app://local/published/single-file.jpg');
+
+    // 远程/data 原样返回
+    plugin.settings.defaultCover = 'https://cdn.example.com/default.jpg';
+    expect(view.getDefaultCoverSrc(activeFile)).toBe('https://cdn.example.com/default.jpg');
+  });
+
+  it('should return null from getDefaultCoverSrc when disabled or unresolvable', () => {
+    plugin.settings.defaultCover = '';
+    expect(view.getDefaultCoverSrc(activeFile)).toBeNull();
+
+    plugin.settings.defaultCover = 'assets/not-found.jpeg';
+    expect(view.getDefaultCoverSrc(activeFile)).toBeNull();
+  });
+
   it('should resolve cleanup directory with {{note}} placeholder', () => {
     plugin.settings.cleanupDirTemplate = 'published/{{note}}_img';
     const resolved = view.resolveCleanupDirPath(activeFile);

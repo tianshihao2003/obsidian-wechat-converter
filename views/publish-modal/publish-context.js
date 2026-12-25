@@ -28,6 +28,7 @@
 import {
   createHtmlContainer,
   getEventTargetValue,
+  resolveVaultImageFile,
   toRecord,
 } from '../apple-style-view-shared.js';
 import { collapsePathSegments, normalizeVaultPath } from '../../services/path-utils.js';
@@ -62,8 +63,9 @@ import {
  */
 
 /**
- * 解析 frontmatter.cover 为可交给 srcToBlob 的封面地址：
- * 远程/data URL 原样返回；vault 相对路径 → app:// 资源地址；笔记相对路径（含 ./、../ 与同目录裸文件名）按当前笔记目录解析。
+ * 解析封面路径（frontmatter.cover 或 settings.defaultCover）为可交给 srcToBlob 的封面地址：
+ * 远程/data URL 原样返回；vault 相对路径 → app:// 资源地址；笔记相对路径（含 ./、../ 与同目录裸文件名）按当前笔记目录解析；
+ * 绝对本地路径或 file:// 通过统一的 vault 图片解析定位。
  * @param {CoverAppLike} app
  * @param {string} cover
  * @param {{ path?: unknown } | null | undefined} activeFile
@@ -118,6 +120,13 @@ function resolveFrontmatterCoverSrc(app, cover, activeFile) {
       }
     }
   }
+  // (c) 绝对本地路径 / file:// / 其他引用形式：复用统一的 vault 图片文件解析
+  try {
+    const resolved = getResourcePath(resolveVaultImageFile(app, raw, notePath));
+    if (resolved) return resolved;
+  } catch {
+    // 无法解析
+  }
   return null;
 }
 
@@ -157,6 +166,23 @@ getFirstImageFromArticle() {
     if (src) return src;
   }
   return null;
+},
+
+/**
+ * 解析设置中的默认封面图（settings.defaultCover）为可预览/上传的封面地址。
+ * 解析口径与 frontmatter.cover 一致：远程/data URL 原样返回，vault 相对路径、笔记相对路径与绝对本地路径解析为资源地址。
+ * 未配置或找不到文件时返回 null。
+ * @param {{ path?: unknown } | null | undefined} [activeFile]
+ * @returns {string | null}
+ */
+getDefaultCoverSrc(activeFile) {
+  const raw = this.plugin?.settings?.defaultCover;
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  return resolveFrontmatterCoverSrc(
+    this.app,
+    raw,
+    activeFile || /** @type {{ path?: unknown } | null} */ (this.getPublishContextFile?.() || null),
+  );
 },
 
 getPublishContextFile() {
