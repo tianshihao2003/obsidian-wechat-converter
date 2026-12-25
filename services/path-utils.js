@@ -9,7 +9,7 @@
 
 ## 输出
 
-输出 `normalizeVaultPath`、`isAbsolutePathLike`，供项目内其他模块复用。
+输出 `normalizeVaultPath`、`isAbsolutePathLike`、`deriveNoteTitle`，供项目内其他模块复用。
 
 ## 定位
 
@@ -41,6 +41,26 @@ export function isAbsolutePathLike(vaultPath) {
   if (!trimmed) return false;
   if (trimmed.startsWith('/')) return true;
   return /^[a-zA-Z]:[\\/]/.test(trimmed);
+}
+
+/**
+ * 推导文章标题：显式 frontmatter.title 原样使用；缺失时从文件名（basename 或完整路径）推导，
+ * 并去掉开头的数字序号前缀（如 `48-上海便宜的网约车` → `上海便宜的网约车`）。空值回退为「无标题文章」。
+ * @param {unknown} frontmatterTitle
+ * @param {unknown} [basenameOrPath]
+ * @returns {string}
+ */
+export function deriveNoteTitle(frontmatterTitle, basenameOrPath = '') {
+  if (typeof frontmatterTitle === 'string' && frontmatterTitle.trim()) {
+    return frontmatterTitle;
+  }
+  const raw = typeof basenameOrPath === 'string' ? basenameOrPath.trim().replace(/\\/g, '/') : '';
+  const lastSegment = raw ? raw.slice(raw.lastIndexOf('/') + 1) : '';
+  const stripped = lastSegment
+    .replace(/\.md$/i, '')
+    .replace(/^\d+-/, '')
+    .trim();
+  return stripped || '无标题文章';
 }
 
 export function collapsePathSegments(path) {

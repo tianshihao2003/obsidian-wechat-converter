@@ -35,6 +35,7 @@ import {
   toReadableError,
   isRecord,
 } from '../apple-style-view-shared.js';
+import { deriveNoteTitle } from '../../services/path-utils.js';
 
 const WECHAT_SYNC_SUCCESS_NOTICE = '同步成功！请前往微信公众号后台草稿箱查看';
 const WECHAT_UPDATE_SUCCESS_NOTICE = '更新成功！微信草稿已更新';
@@ -132,7 +133,7 @@ async onSyncToWechat() {
         sourcePath: activeFile.path,
         mediaId,
         accountId: account.id || '',
-        title: publishMeta.title || activeFile.basename,
+        title: deriveNoteTitle(publishMeta.title, activeFile.basename || activeFile.path || ''),
         index: draftIndex || 0,
         updatedAt: Date.now(),
       });

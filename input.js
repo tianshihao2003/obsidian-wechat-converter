@@ -141,7 +141,13 @@ class AppleStylePlugin extends Plugin {
     const result = await runtime.service.runNow({ date: options.date, markRunDate: false });
     if (result && result.ran) {
       const summary = result.summary || {};
-      new Notice(`定时发布已执行：成功 ${summary.succeeded ?? 0}，失败 ${summary.failed ?? 0}，跳过 ${summary.skipped ?? 0}`);
+      if (summary.total === 0) {
+        const folderPaths = getPluginSettings(this)?.scheduledPublish?.folderPaths;
+        const folders = Array.isArray(folderPaths) ? folderPaths.join(', ') : '';
+        new Notice(`今日没有匹配的文章（目录：${folders || '未配置'}，日期：${result.date || '未知'}）。请检查目录是否选对、frontmatter date 是否为今天`, 10000);
+      } else {
+        new Notice(`定时发布已执行：成功 ${summary.succeeded ?? 0}，失败 ${summary.failed ?? 0}，跳过 ${summary.skipped ?? 0}`);
+      }
     } else if (result && result.reason === 'already_running') {
       new Notice('定时发布正在运行中，请稍候');
     } else {

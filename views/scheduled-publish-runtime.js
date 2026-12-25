@@ -62,6 +62,7 @@ import { compileCustomCss } from '../services/custom-css-compiler.js';
 import { applyCompiledCustomCss } from '../services/custom-css-inliner.js';
 import { resolveCustomCssSource } from '../services/custom-css-source.js';
 import { decorateArticleWithEngagementCard } from '../services/engagement-card.js';
+import { deriveNoteTitle } from '../services/path-utils.js';
 
 /**
  * 与 core.js `simpleHash` 同算法的轻量哈希，供 Mermaid/公式缓存使用。
@@ -277,14 +278,14 @@ export function createScheduledPublishRuntime({ plugin, app, overrides = {} }) {
     const baseHtml = String(await renderArticleToHtml(file, markdown));
     view.currentHtml = baseHtml;
     const publishMeta = view.getFrontmatterPublishMeta(file) || {};
-    // getFrontmatterPublishMeta 通过 resolveVaultPathToResourceSrc 解析 frontmatter.cover；
-    // 若封面在 frontmatter 用纯 data URL 或远程地址表述，这里同样接受。
+    // getFrontmatterPublishMeta 已解析 vault 相对路径、笔记相对路径以及 http(s)/data:image 封面地址；
+    // 若仍缺失，再接受 frontmatter.cover 的远程/data 原文作为兜底。
     if (!publishMeta.coverSrc) {
       const cacheFrontmatter = app?.metadataCache?.getFileCache?.(file)?.frontmatter;
       const rawCover = cacheFrontmatter && typeof cacheFrontmatter.cover === 'string' ? cacheFrontmatter.cover.trim() : '';
       if (/^(https?:|data:image\/)/i.test(rawCover)) publishMeta.coverSrc = rawCover;
     }
-    const title = String(publishMeta.title || file.basename || path.split('/').pop()?.replace(/\.md$/i, '') || '无标题文章');
+    const title = deriveNoteTitle(publishMeta.title, file.basename || file.path || path);
     const digestSource = String(publishMeta.excerpt || htmlToText(baseHtml)).replace(/\s+/g, ' ').trim();
     const digest = digestSource.substring(0, 45) || '一键同步自 Obsidian';
 

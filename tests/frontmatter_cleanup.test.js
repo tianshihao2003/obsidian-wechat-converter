@@ -141,6 +141,54 @@ describe('AppleStyleView - Frontmatter Meta & Configured Directory Cleanup', () 
     expect(meta.coverSrc).toBeNull();
   });
 
+  it('should resolve note-relative frontmatter cover next to the note', () => {
+    activeFile = { path: 'posts/2026/48-上海便宜的网约车.md', basename: '48-上海便宜的网约车' };
+    files.set('posts/2026/cover.png', { path: 'posts/2026/cover.png', extension: 'png' });
+    frontmatter = { cover: 'cover.png' };
+
+    const meta = view.getFrontmatterPublishMeta(activeFile);
+
+    expect(meta.cover).toBe('cover.png');
+    expect(meta.coverSrc).toBe('app://local/posts/2026/cover.png');
+  });
+
+  it('should resolve note-relative frontmatter cover via metadataCache linkpath when vault lookup misses', () => {
+    activeFile = { path: 'posts/48-标题.md', basename: '48-标题' };
+    frontmatter = { cover: '../assets/cover.jpg' };
+    const linkedFile = { path: 'assets/cover.jpg', extension: 'jpg' };
+    view.app.metadataCache.getFirstLinkpathDest = vi.fn(() => linkedFile);
+    view.app.vault.getAbstractFileByPath = vi.fn((p) => {
+      if (p === 'posts/../assets/cover.jpg') return null;
+      return files.get(p) || null;
+    });
+    view.app.vault.getResourcePath = vi.fn((file) => `app://local/${file.path}`);
+
+    const meta = view.getFrontmatterPublishMeta(activeFile);
+
+    expect(view.app.metadataCache.getFirstLinkpathDest).toHaveBeenCalledWith('../assets/cover.jpg', 'posts/48-标题.md');
+    expect(meta.coverSrc).toBe('app://local/assets/cover.jpg');
+  });
+
+  it('should resolve note-relative parent path frontmatter cover by collapsing against note directory', () => {
+    activeFile = { path: 'posts/2026/note.md', basename: 'note' };
+    files.set('posts/cover.png', { path: 'posts/cover.png', extension: 'png' });
+    frontmatter = { cover: '../cover.png' };
+
+    const meta = view.getFrontmatterPublishMeta(activeFile);
+
+    expect(meta.coverSrc).toBe('app://local/posts/cover.png');
+  });
+
+  it('should return https and data URL frontmatter covers as-is', () => {
+    const httpsCover = 'https://cdn.example.com/cover.jpg';
+    frontmatter = { cover: httpsCover };
+    expect(view.getFrontmatterPublishMeta(activeFile).coverSrc).toBe(httpsCover);
+
+    const dataCover = 'data:image/png;base64,iVBORw0KGgo=';
+    frontmatter = { cover: dataCover };
+    expect(view.getFrontmatterPublishMeta(activeFile).coverSrc).toBe(dataCover);
+  });
+
   it('should read frontmatter keys with case variants', () => {
     frontmatter = {
       Title: '大小写标题',

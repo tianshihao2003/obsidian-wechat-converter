@@ -27,6 +27,7 @@
 
 import { createHtmlContainer, getActiveDocument } from './dom-utils.js';
 import { processAllVideos as defaultProcessAllVideos } from './wechat-video.js';
+import { deriveNoteTitle } from './path-utils.js';
 
 /**
  * @typedef {{ mediaId: string, fingerprint?: string, uploadedAt?: number }} CoverCacheEntry
@@ -462,7 +463,7 @@ export function createWechatSyncService(deps) {
         throw new Error(formatDraftContentIssues(draftInspection.blockingIssues));
       }
 
-      const title = String(sessionTitle || publishMeta?.title || activeFile?.basename || '无标题文章');
+      const title = deriveNoteTitle(String(sessionTitle || publishMeta?.title || ''), activeFile?.basename || activeFile?.path || '');
       const article = {
         title: title.substring(0, 64),
         content: cleanedHtml,

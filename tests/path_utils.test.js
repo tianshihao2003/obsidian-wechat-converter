@@ -26,7 +26,7 @@
 */
 
 import { describe, it, expect } from 'vitest';
-const { normalizeVaultPath, isAbsolutePathLike, collapsePathSegments } = require('../services/path-utils');
+const { normalizeVaultPath, isAbsolutePathLike, collapsePathSegments, deriveNoteTitle } = require('../services/path-utils');
 
 describe('Path Utils Service', () => {
   it('normalizeVaultPath should normalize separators, duplicate slashes and edges', () => {
@@ -52,5 +52,27 @@ describe('Path Utils Service', () => {
     expect(collapsePathSegments('/folder/pic.png')).toBe('folder/pic.png');
     expect(collapsePathSegments('')).toBe('');
     expect(collapsePathSegments(null)).toBe('');
+  });
+
+  it('deriveNoteTitle should strip leading numeric prefix from basename or full path', () => {
+    expect(deriveNoteTitle('', '48-上海便宜的网约车，咋说没就没了')).toBe('上海便宜的网约车，咋说没就没了');
+    expect(deriveNoteTitle('', '48-上海便宜的网约车.md')).toBe('上海便宜的网约车');
+    expect(deriveNoteTitle('', '公众号/团子和蛋糕的文章/48-上海便宜的网约车.md')).toBe('上海便宜的网约车');
+    expect(deriveNoteTitle(undefined, 'a\\b\\12-带反斜杠\\7-测试标题.md')).toBe('测试标题');
+  });
+
+  it('deriveNoteTitle should keep titles without prefix and explicit frontmatter title unchanged', () => {
+    expect(deriveNoteTitle('', '普通标题.md')).toBe('普通标题');
+    expect(deriveNoteTitle('', 'plain-note')).toBe('plain-note');
+    expect(deriveNoteTitle('', '2024 年度总结')).toBe('2024 年度总结');
+    expect(deriveNoteTitle('属性标题', '48-filename-title.md')).toBe('属性标题');
+  });
+
+  it('deriveNoteTitle should preserve Chinese characters and fall back when empty', () => {
+    expect(deriveNoteTitle('', '3-一键同步公众号')).toBe('一键同步公众号');
+    expect(deriveNoteTitle('', '')).toBe('无标题文章');
+    expect(deriveNoteTitle('', '48-.md')).toBe('无标题文章');
+    expect(deriveNoteTitle(null, null)).toBe('无标题文章');
+    expect(deriveNoteTitle('   ', '   ')).toBe('无标题文章');
   });
 });

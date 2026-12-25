@@ -421,4 +421,107 @@ describe('Scheduled publish runtime adapters (smoke)', () => {
     expect(secondStop).toHaveBeenCalledTimes(1);
     expect(plugin._scheduledPublishActive).toBe(false);
   });
+
+  it('syncNote derives title from 48- prefixed basename and uploads vault-relative frontmatter cover', async () => {
+    const { createScheduledPublishRuntime } = await import('../views/scheduled-publish-runtime.js');
+    const harness = createHarness();
+    const fetchSpy = vi.fn(async () => ({
+      blob: async () => new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'image/png' }),
+    }));
+    const originalWindowFetch = window.fetch;
+    window.fetch = fetchSpy;
+    vi.stubGlobal('fetch', fetchSpy);
+    harness.plugin.settings.scheduledPublish.folderPaths = ['articles'];
+    const notePath = 'articles/48-上海便宜的网约车.md';
+    const coverPath = 'covers/48-cover.png';
+    const note = {
+      path: notePath,
+      basename: '48-上海便宜的网约车',
+      extension: 'md',
+      frontmatter: { date: '2026-12-24', cover: coverPath },
+    };
+    const coverFile = { path: coverPath, name: '48-cover.png', extension: 'png', basename: '48-cover' };
+    const originalGet = harness.app.vault.getAbstractFileByPath;
+    harness.app.vault.getAbstractFileByPath = (p) => {
+      if (p === notePath) return note;
+      if (p === coverPath) return coverFile;
+      return originalGet(p);
+    };
+    const originalGetMarkdownFiles = harness.app.vault.getMarkdownFiles;
+    harness.app.vault.getMarkdownFiles = () => [...originalGetMarkdownFiles(), note];
+
+    const runtime = createScheduledPublishRuntime({
+      plugin: harness.plugin,
+      app: harness.app,
+      overrides: {
+        createApi: () => harness.fakeApi,
+        renderArticleToHtml: async () => '<section><p>正文内容。</p></section>',
+        notify: () => {},
+        log: () => {},
+        now: () => new Date(2026, 11, 24, 9, 0, 0),
+      },
+    });
+
+    const result = await runtime.service.runNow({ date: '2026-12-24' });
+    expect(result.ran).toBe(true);
+    expect(result.results).toHaveLength(1);
+    expect(result.results[0]).toMatchObject({ path: notePath, status: 'draft_done', succeeded: true });
+    expect(harness.fakeApi.uploadCover).toHaveBeenCalledTimes(1);
+    expect(harness.fakeApi.createDraft).toHaveBeenCalledTimes(1);
+    expect(harness.fakeApi.createDraft.mock.calls[0][0]).toMatchObject({
+      title: '上海便宜的网约车',
+      thumb_media_id: 'thumb-1',
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(`app://local/${coverPath}`);
+    window.fetch = originalWindowFetch;
+  });
+});
+
+describe('Scheduled publish run-now notice', () => {
+  let AppleStylePlugin;
+
+  beforeEach(() => {
+    globalThis.__obsidianNoticeRegistry = [];
+    ({ AppleStylePlugin } = loadInputModule());
+  });
+
+  function makePluginWithRunResult(runResult) {
+    const plugin = new AppleStylePlugin();
+    plugin.settings = { scheduledPublish: { folderPaths: ['公众号/团子和蛋糕的文章'] } };
+    plugin.ensureScheduledPublishRuntime = vi.fn(() => ({
+      service: { runNow: vi.fn(async () => runResult) },
+    }));
+    return plugin;
+  }
+
+  it('shows a zero-match explanation with folders and date when nothing matched', async () => {
+    const plugin = makePluginWithRunResult({
+      ran: true,
+      date: '2026-12-25',
+      results: [],
+      summary: { total: 0, succeeded: 0, failed: 0, skipped: 0 },
+    });
+
+    await plugin.runScheduledPublishNow();
+
+    const notice = globalThis.__obsidianNoticeRegistry.at(-1);
+    expect(notice?.message).toContain('今日没有匹配的文章');
+    expect(notice?.message).toContain('公众号/团子和蛋糕的文章');
+    expect(notice?.message).toContain('2026-12-25');
+    expect(notice?.message).toContain('frontmatter date');
+  });
+
+  it('keeps the summary notice when at least one article matched', async () => {
+    const plugin = makePluginWithRunResult({
+      ran: true,
+      date: '2026-12-25',
+      results: [{ succeeded: true }],
+      summary: { total: 1, succeeded: 1, failed: 0, skipped: 0 },
+    });
+
+    await plugin.runScheduledPublishNow();
+
+    const notice = globalThis.__obsidianNoticeRegistry.at(-1);
+    expect(notice?.message).toBe('定时发布已执行：成功 1，失败 0，跳过 0');
+  });
 });

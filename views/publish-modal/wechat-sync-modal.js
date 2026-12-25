@@ -42,6 +42,7 @@ import {
   createPublishAutofillHelp,
   createPublishAutofillSourceBadge,
 } from './publish-autofill-ui.js';
+import { deriveNoteTitle } from '../../services/path-utils.js';
 
 /** @type {WechatSyncModalMethodsContract & ThisType<AppleStyleViewContract>} */
 const wechatSyncModalMethods = {
@@ -185,10 +186,10 @@ showSyncModal(options = {}) {
     key: 'title',
   });
 
-  // 标题逻辑：优先使用缓存 -> frontmatter.title -> 文件名
+  // 标题逻辑：优先使用缓存 -> frontmatter.title -> 文件名（去掉开头的数字序号前缀）
   const initialTitle = cachedState?.title !== undefined
     ? cachedState.title
-    : (frontmatterMeta.title || (activeFile ? activeFile.basename : ''));
+    : deriveNoteTitle(frontmatterMeta.title, activeFile?.basename || activeFile?.path || '');
 
   const titleInput = /** @type {ObsidianInputLike} */ (titleSection.createEl('input', {
     type: 'text',
@@ -381,7 +382,7 @@ showSyncModal(options = {}) {
     this.sessionDraftMediaId = (!forceNewDraft && draftAssociation?.mediaId) ? draftAssociation.mediaId : '';
     this.sessionDraftIndex = (!forceNewDraft && Number.isInteger(draftAssociation?.index)) ? draftAssociation.index : 0;
     // 传递用户输入的标题，或使用 frontmatter 标题或文件名
-    this.sessionTitle = titleInput.value.trim() || frontmatterMeta.title || (activeFile ? activeFile.basename : '无标题文章');
+    this.sessionTitle = deriveNoteTitle(titleInput.value.trim() || frontmatterMeta.title, activeFile?.basename || activeFile?.path || '');
     // 传递用户输入的摘要，或使用自动提取的摘要
     this.sessionDigest = digestInput.value.trim() || autoDigest || '一键同步自 Obsidian';
     await this.onSyncToWechat();

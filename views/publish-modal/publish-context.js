@@ -30,7 +30,7 @@ import {
   getEventTargetValue,
   toRecord,
 } from '../apple-style-view-shared.js';
-import { normalizeVaultPath } from '../../services/path-utils.js';
+import { collapsePathSegments, normalizeVaultPath } from '../../services/path-utils.js';
 import {
   cleanupConfiguredDirectory,
   clearInvalidPublishMetaAfterCleanup,
@@ -44,6 +44,82 @@ import {
   resolveCleanupDirPath,
   shouldClearFrontmatterPathAfterCleanup,
 } from '../../services/publish-cleanup.js';
+
+/**
+ * @typedef {{
+ *   path?: unknown,
+ *   extension?: unknown,
+ * }} CoverVaultFileLike
+ * @typedef {{
+ *   vault?: {
+ *     getAbstractFileByPath?: (path: string) => unknown,
+ *     getResourcePath?: (file: unknown) => unknown,
+ *   },
+ *   metadataCache?: {
+ *     getFirstLinkpathDest?: (linkpath: string, sourcePath: string) => unknown,
+ *   },
+ * } | null | undefined} CoverAppLike
+ */
+
+/**
+ * 解析 frontmatter.cover 为可交给 srcToBlob 的封面地址：
+ * 远程/data URL 原样返回；vault 相对路径 → app:// 资源地址；笔记相对路径（含 ./、../ 与同目录裸文件名）按当前笔记目录解析。
+ * @param {CoverAppLike} app
+ * @param {string} cover
+ * @param {{ path?: unknown } | null | undefined} activeFile
+ * @returns {string | null}
+ */
+function resolveFrontmatterCoverSrc(app, cover, activeFile) {
+  const raw = String(cover || '').trim();
+  if (!raw) return null;
+  if (/^(https?:\/\/|data:image\/)/i.test(raw)) return raw;
+
+  /** @param {unknown} file */
+  const getResourcePath = (file) => {
+    const record = /** @type {CoverVaultFileLike | null} */ (file && typeof file === 'object' ? file : null);
+    if (!record || typeof record.extension !== 'string') return null;
+    try {
+      const src = app?.vault?.getResourcePath?.(file);
+      return typeof src === 'string' && src ? src : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // (a) vault 相对路径
+  const normalized = raw.replace(/\\/g, '/').replace(/^\/+/, '');
+  try {
+    const direct = getResourcePath(app?.vault?.getAbstractFileByPath?.(normalized));
+    if (direct) return direct;
+  } catch {
+    // 继续尝试笔记相对路径
+  }
+
+  // (b) 笔记相对路径：优先 Obsidian 链接解析，再按当前笔记目录拼接
+  const notePath = typeof activeFile?.path === 'string' ? activeFile.path : '';
+  if (!notePath) return null;
+  try {
+    const linked = app?.metadataCache?.getFirstLinkpathDest?.(raw, notePath);
+    const linkedSrc = getResourcePath(linked);
+    if (linkedSrc) return linkedSrc;
+  } catch {
+    // 忽略异常，继续候选路径匹配
+  }
+  if (!/^[a-zA-Z]:[\\/]/.test(raw)) {
+    const lastSlash = notePath.lastIndexOf('/');
+    const noteDir = lastSlash > 0 ? notePath.slice(0, lastSlash) : '';
+    if (noteDir) {
+      const candidate = collapsePathSegments(`${noteDir}/${normalized}`);
+      try {
+        const relative = getResourcePath(app?.vault?.getAbstractFileByPath?.(candidate));
+        if (relative) return relative;
+      } catch {
+        // 无法解析
+      }
+    }
+  }
+  return null;
+}
 
 /** @type {PublishContextMethodsContract & ThisType<AppleStyleViewContract>} */
 export const publishContextMethods = {
@@ -100,7 +176,7 @@ getFrontmatterPublishMeta(activeFile) {
     ['cover_dir', 'coverDir', 'cover-dir', 'coverdir', 'CoverDIR']
   );
   const title = this.getFrontmatterString(frontmatter, ['title']);
-  const coverSrc = cover ? this.resolveVaultPathToResourceSrc(cover) : null;
+  const coverSrc = cover ? resolveFrontmatterCoverSrc(this.app, cover, activeFile) : null;
   return { excerpt, cover, cover_dir, coverSrc, title };
 },
 
