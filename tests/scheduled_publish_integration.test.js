@@ -148,6 +148,7 @@ describe('Scheduled publish settings UI section', () => {
       saveSettings: vi.fn().mockResolvedValue({ success: true }),
       refreshScheduledPublishScheduler: vi.fn(),
       runScheduledPublishNow: vi.fn().mockResolvedValue({ ran: true, summary: { succeeded: 0, failed: 0, skipped: 0 } }),
+      resetScheduledPublishLastRun: vi.fn().mockResolvedValue({ reset: true, lastRunDate: '' }),
       openExternalUrl: vi.fn(() => true),
       getConverterView: vi.fn(() => null),
     };
@@ -219,6 +220,36 @@ describe('Scheduled publish settings UI section', () => {
     const runButton = globalThis.__obsidianButtonRegistry.find((button) => button.text === '立即运行');
     await runButton.clickHandler();
     expect(plugin.runScheduledPublishNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders 重置今日运行记录 setting with 重置 button that invokes plugin.resetScheduledPublishLastRun', async () => {
+    const plugin = makePlugin();
+    const tab = new AppleStyleSettingTab(plugin.app, plugin);
+    tab._activeSettingsTab = 'wechat';
+    tab.containerEl = createObsidianLikeElement('div');
+    tab.renderSettingsContent();
+
+    expect(globalThis.__obsidianSettingNamesRegistry).toContain('重置今日运行记录');
+    expect(globalThis.__obsidianSettingDescriptionsRegistry.some((el) => String(el.textContent || '').includes('清除今日已运行标记'))).toBe(true);
+    const resetButton = globalThis.__obsidianButtonRegistry.find((button) => button.text === '重置');
+    expect(resetButton).toBeTruthy();
+
+    await resetButton.clickHandler();
+    expect(plugin.resetScheduledPublishLastRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('重置 button shows a Notice when plugin.resetScheduledPublishLastRun is unavailable', async () => {
+    globalThis.__obsidianNoticeRegistry = [];
+    const plugin = makePlugin();
+    delete plugin.resetScheduledPublishLastRun;
+    const tab = new AppleStyleSettingTab(plugin.app, plugin);
+    tab.containerEl = createObsidianLikeElement('div');
+    tab.renderSettingsContent();
+    const resetButton = globalThis.__obsidianButtonRegistry.find((button) => button.text === '重置');
+
+    await resetButton.clickHandler();
+    const notice = globalThis.__obsidianNoticeRegistry.at(-1);
+    expect(notice?.message).toContain('不支持重置定时发布运行记录');
   });
 });
 
@@ -659,5 +690,132 @@ describe('Scheduled publish run-now notice', () => {
 
     const notice = globalThis.__obsidianNoticeRegistry.at(-1);
     expect(notice?.message).toBe('定时发布已执行：成功 1，失败 0，跳过 0');
+  });
+});
+
+describe('Scheduled publish reset last run date', () => {
+  let AppleStylePlugin;
+
+  beforeEach(() => {
+    globalThis.__obsidianNoticeRegistry = [];
+    ({ AppleStylePlugin } = loadInputModule());
+  });
+
+  it('plugin.resetScheduledPublishLastRun calls service.resetLastRunDate, notifies and refreshes active scheduler', async () => {
+    const plugin = new AppleStylePlugin();
+    plugin.settings = { scheduledPublish: { enabled: true, dailyTime: '08:00', folderPaths: ['posts'] } };
+    const resetLastRunDate = vi.fn(async () => '');
+    plugin.ensureScheduledPublishRuntime = vi.fn(() => ({
+      service: { resetLastRunDate },
+    }));
+    plugin.refreshScheduledPublishScheduler = vi.fn();
+    plugin._scheduledPublishActive = true;
+
+    const result = await plugin.resetScheduledPublishLastRun();
+
+    expect(resetLastRunDate).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ reset: true, lastRunDate: '' });
+    expect(plugin.refreshScheduledPublishScheduler).toHaveBeenCalledTimes(1);
+    expect(globalThis.__obsidianNoticeRegistry.at(-1)?.message).toBe('已重置今日定时发布运行记录');
+  });
+
+  it('plugin.resetScheduledPublishLastRun does not refresh scheduler when inactive', async () => {
+    const plugin = new AppleStylePlugin();
+    plugin.settings = { scheduledPublish: { enabled: false, dailyTime: '08:00', folderPaths: ['posts'] } };
+    plugin.ensureScheduledPublishRuntime = vi.fn(() => ({
+      service: { resetLastRunDate: vi.fn(async () => '') },
+    }));
+    plugin.refreshScheduledPublishScheduler = vi.fn();
+    plugin._scheduledPublishActive = false;
+
+    const result = await plugin.resetScheduledPublishLastRun();
+
+    expect(result.reset).toBe(true);
+    expect(plugin.refreshScheduledPublishScheduler).not.toHaveBeenCalled();
+  });
+
+  it('plugin.resetScheduledPublishLastRun reports unavailable runtime without throwing', async () => {
+    const plugin = new AppleStylePlugin();
+    plugin.ensureScheduledPublishRuntime = vi.fn(() => null);
+
+    const result = await plugin.resetScheduledPublishLastRun();
+
+    expect(result).toEqual({ reset: false, reason: 'runtime_unavailable' });
+    expect(globalThis.__obsidianNoticeRegistry.at(-1)?.message).toContain('无法重置定时发布运行记录');
+  });
+
+  it('runtime service resetLastRunDate enables catch-up run today after a previous run', async () => {
+    const { createScheduledPublishRuntime } = await import('../views/scheduled-publish-runtime.js');
+    let pluginData = {
+      scheduledPublish: { enabled: true, dailyTime: '08:00', folderPaths: ['posts'], accountId: 'acc-1', defaultMode: 'draft' },
+      wechatAccounts: [{ id: 'acc-1', name: '公众号 A', appId: 'wx1', appSecret: 's1' }],
+      defaultAccountId: 'acc-1',
+      proxyUrl: 'https://proxy.example.com',
+      clientId: 'client-1',
+      cleanupAfterSync: false,
+    };
+    const note = {
+      path: 'posts/a.md',
+      basename: 'a',
+      extension: 'md',
+      frontmatter: { date: '2026-12-24', title: '今日文章', excerpt: '摘要', cover: 'cover.png' },
+    };
+    const cover = { path: 'cover.png', name: 'cover.png', extension: 'png', basename: 'cover' };
+    const app = {
+      vault: {
+        configDir: '.obsidian',
+        adapter: { basePath: '/vault' },
+        getAbstractFileByPath: (path) => (path === 'posts/a.md' ? note : path === 'cover.png' ? cover : null),
+        getResourcePath: (target) => `app://local/${target.path}`,
+        read: async () => `---\ntitle: 今日文章\ndate: 2026-12-24\n---\n\n# 今日文章\n\n正文内容。`,
+        getMarkdownFiles: () => [note, cover],
+        readBinary: async () => new ArrayBuffer(4),
+      },
+      metadataCache: {
+        getFileCache: (file) => ({ frontmatter: file.frontmatter || {} }),
+        getFirstLinkpathDest: (linkpath) => (linkpath === 'cover.png' ? cover : null),
+      },
+      workspace: { getActiveFile: () => null },
+    };
+    const plugin = {
+      app,
+      manifest: { dir: '/vault/.obsidian/plugins/demo', id: 'demo' },
+      settings: pluginData,
+      loadData: vi.fn(async () => JSON.parse(JSON.stringify(pluginData))),
+      saveData: vi.fn(async (data) => { pluginData = JSON.parse(JSON.stringify(data)); }),
+    };
+    const fakeApi = {
+      uploadCover: vi.fn(async () => ({ media_id: 'thumb-1' })),
+      uploadImage: vi.fn(async () => ({ url: 'https://mmbiz.qpic.cn/x.jpg' })),
+      createDraft: vi.fn(async () => ({ media_id: 'media-new' })),
+      updateDraft: vi.fn(async () => ({ errcode: 0 })),
+      actionWithTokenRetry: async (action) => action('token-1'),
+      async requestWithRetry(fn) { return fn(); },
+      async sendRequest() { return {}; },
+    };
+    const runtime = createScheduledPublishRuntime({
+      plugin,
+      app,
+      overrides: {
+        createApi: () => fakeApi,
+        renderArticleToHtml: async () => '<section><p>正文内容。</p></section>',
+        notify: () => {},
+        log: () => {},
+        now: () => new Date(2026, 11, 24, 9, 0, 0),
+      },
+    });
+
+    const first = await runtime.service.runScheduledIfDue();
+    expect(first.ran).toBe(true);
+    expect(pluginData.scheduledPublishState.lastRunDate).toBe('2026-12-24');
+    expect(await runtime.service.runScheduledIfDue()).toMatchObject({ ran: false, reason: 'already_ran_today' });
+
+    expect(await runtime.service.resetLastRunDate()).toBe('');
+    expect(pluginData.scheduledPublishState.lastRunDate).toBe('');
+
+    const second = await runtime.service.runScheduledIfDue();
+    expect(second.ran).toBe(true);
+    expect(fakeApi.createDraft).toHaveBeenCalledTimes(1);
+    expect(fakeApi.updateDraft).toHaveBeenCalledTimes(1);
   });
 });

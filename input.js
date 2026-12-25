@@ -155,6 +155,25 @@ class AppleStylePlugin extends Plugin {
     }
     return result;
   }
+
+  /**
+   * 重置今日定时发布运行记录（清除 lastRunDate）。
+   * 若调度器处于激活状态则重启它，使其立即补跑（已启用且已过每日时间时）。
+   * @returns {Promise<{ reset: boolean, lastRunDate?: string, reason?: string }>}
+   */
+  async resetScheduledPublishLastRun() {
+    const runtime = this.ensureScheduledPublishRuntime();
+    if (!runtime || !runtime.service || typeof runtime.service.resetLastRunDate !== 'function') {
+      new Notice('当前环境无法重置定时发布运行记录');
+      return { reset: false, reason: 'runtime_unavailable' };
+    }
+    const lastRunDate = await runtime.service.resetLastRunDate();
+    new Notice('已重置今日定时发布运行记录');
+    if (this._scheduledPublishActive) {
+      this.refreshScheduledPublishScheduler();
+    }
+    return { reset: true, lastRunDate };
+  }
   /* eslint-enable @typescript-eslint/no-unsafe-argument -- reason: close the scoped disable block above */
 
   async onload() {

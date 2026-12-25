@@ -256,6 +256,20 @@ const scheduledPublishSettingsMethods = {
           }
           await this.plugin.runScheduledPublishNow();
         }));
+
+    new Setting(containerEl)
+      .setName('重置今日运行记录')
+      .setDesc('清除今日已运行标记；若已过每日运行时间且已启用，会立即重新触发一次（草稿记录中的 media_id 关联保留，重复运行会更新已有草稿）')
+      .addButton((button) => button
+        .setButtonText('重置')
+        .onClick(async () => {
+          if (typeof this.plugin.resetScheduledPublishLastRun !== 'function') {
+            new Notice('当前环境不支持重置定时发布运行记录');
+            return;
+          }
+          await this.plugin.resetScheduledPublishLastRun();
+          refreshSettingTabCompat(this);
+        }));
   },
 
   /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call -- reason: 结束定时发布设置区块动态边界豁免 */

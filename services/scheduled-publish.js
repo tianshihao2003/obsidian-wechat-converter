@@ -790,6 +790,8 @@ export function createScheduledPublishService(deps = {}) {
     resetPublishAttempt: (/** @type {string} */ path, /** @type {string} */ accountId, /** @type {string} */ date) => (
       store.resetPublishAttempt(path, accountId, date)
     ),
+    /** 清除今日已运行标记（lastRunDate），不改动草稿记录与 publishAttempted 语义。 */
+    resetLastRunDate: () => store.setLastRunDate(''),
     startScheduler,
     isRunning: () => running,
   };

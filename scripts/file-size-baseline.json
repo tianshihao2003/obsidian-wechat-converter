@@ -7,12 +7,13 @@
     "services/article-image-assets.js": 1067,
     "services/obsidian-triplet-renderer-images.js": 813,
     "services/obsidian-triplet-renderer.js": 946,
+    "services/scheduled-publish.js": 800,
     "services/wechat-html-cleaner.js": 799,
     "styles/wechat-settings.css": 402,
     "views/converter/core.js": 1014
   },
   "generatedBytes": {
-    "main.js": 1355000,
+    "main.js": 1328608,
     "services/generated-embedded-deps.js": 428120,
     "styles.css": 118395
   },

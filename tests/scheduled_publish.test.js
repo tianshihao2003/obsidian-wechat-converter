@@ -475,6 +475,46 @@ describe('Scheduled publish orchestration', () => {
     expect(harness.service.isRunning()).toBe(false);
   });
 
+  it('resetLastRunDate clears lastRunDate and allows the scheduled run to fire again today', async () => {
+    const harness = createHarness({ now: new Date(2026, 11, 24, 9, 0, 0) });
+    const first = await harness.service.runScheduledIfDue();
+    expect(first.ran).toBe(true);
+    expect(await harness.service.store.getLastRunDate()).toBe(DATE);
+
+    const cleared = await harness.service.resetLastRunDate();
+    expect(cleared).toBe('');
+    expect(await harness.service.store.getLastRunDate()).toBe('');
+
+    const second = await harness.service.runScheduledIfDue();
+    expect(second.ran).toBe(true);
+    expect(harness.syncNote).toHaveBeenCalledTimes(2);
+  });
+
+  it('resetLastRunDate keeps existing draft records and publishAttempted flags intact', async () => {
+    const harness = createHarness();
+    await harness.service.store.setLastRunDate(DATE);
+    await harness.service.store.upsertRecord({
+      path: 'posts/a.md',
+      accountId: 'acc-1',
+      date: DATE,
+      mediaId: 'media-keep',
+      state: 'published',
+      publishAttempted: true,
+      succeeded: true,
+    });
+
+    await harness.service.resetLastRunDate();
+
+    const state = await harness.service.store.loadState();
+    expect(state.lastRunDate).toBe('');
+    expect(Object.values(state.records)).toHaveLength(1);
+    expect(Object.values(state.records)[0]).toMatchObject({
+      mediaId: 'media-keep',
+      publishAttempted: true,
+      state: 'published',
+    });
+  });
+
   it('resetPublishAttempt clears publish flags but keeps media_id', async () => {
     const harness = createHarness({
       files: [{ path: 'posts/a.md', frontmatter: { date: DATE, wechat_mode: 'publish' } }],
